@@ -159,11 +159,11 @@ const isEdit = computed(() => Boolean(productId.value));
 
 const sampleImages = [
   "/images/products/rice.jpg",
-  "/images/products/tea.jpg",
+  "/images/products/green-tea.jpg",
   "/images/products/mushroom.jpg",
-  "/images/products/pastry.jpg",
-  "/images/products/honey.jpg",
-  "/images/products/pear.jpg",
+  "/images/products/peanut-cake.jpg",
+  "/images/products/wildflower-honey.jpg",
+  "/images/products/embroidered-fan.jpg",
 ];
 
 const form = reactive({
