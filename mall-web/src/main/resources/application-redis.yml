@@ -1,0 +1,18 @@
+spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300s
+      cache-null-values: false
+      key-prefix: "xiangweiji:"
+      use-key-prefix: true
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 16
+        max-idle: 8
+        min-idle: 2

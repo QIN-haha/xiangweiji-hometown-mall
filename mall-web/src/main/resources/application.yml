@@ -1,0 +1,78 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  tomcat:
+    threads:
+      max: 400
+      min-spare: 20
+    accept-count: 1000
+    max-connections: 8192
+    connection-timeout: 20000
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript,image/svg+xml
+    min-response-size: 1024
+
+spring:
+  application:
+    name: hometown-mall
+  cache:
+    type: simple
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:file:./data/hometown-mall;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 50
+      max-wait: 5000
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jackson:
+    default-property-inclusion: always
+  web:
+    resources:
+      cache:
+        period: 0
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+mall:
+  jwt:
+    secret: xxgc-hometown-mall-jwt-secret-key-2026-please-change
+    expire-hours: 8
+  cache:
+    product-ttl-seconds: 300
+
+logging:
+  level:
+    root: info
+    com.xxgc.mall: info
+    com.alibaba.druid: warn
