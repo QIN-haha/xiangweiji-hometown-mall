@@ -89,7 +89,7 @@ mvn clean verify
 powershell -ExecutionPolicy Bypass -File ..\..\e2e.ps1
 ```
 
-当前记录为 11 个 JUnit 测试全部通过，8081 环境接口回归 86/86 通过，JaCoCo 行覆盖率 49.0%。JMeter、Lighthouse、Surefire 与 JaCoCo 明细保存在交付包的测试报告目录。
+当前记录为 11 个 JUnit 测试全部通过，8081 环境接口回归 86/86 通过，JaCoCo 行覆盖率 48.4%，分支覆盖率 41.5%，方法覆盖率 48.5%。JMeter、Lighthouse、Surefire 与 JaCoCo 明细保存在交付包的测试报告目录。
 
 ## 实现边界
 
