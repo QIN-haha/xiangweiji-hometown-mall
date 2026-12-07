@@ -10,6 +10,7 @@ mall-ui/node_modules/
 *.class
 
 # Local runtime data and logs
+build.err
 data/
 logs/
 uploads/
