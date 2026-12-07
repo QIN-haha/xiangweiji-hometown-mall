@@ -574,6 +574,15 @@ onMounted(load);
     height: 340px;
   }
 
+  .slide-mask {
+    background: linear-gradient(
+      180deg,
+      rgba(28, 19, 13, 0.6) 0%,
+      rgba(28, 19, 13, 0.72) 55%,
+      rgba(28, 19, 13, 0.84) 100%
+    );
+  }
+
   .slide-copy {
     left: 20px;
     right: 20px;

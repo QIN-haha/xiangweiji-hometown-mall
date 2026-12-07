@@ -26,7 +26,7 @@
         <div class="search-box">
           <el-input
             v-model="keyword"
-            placeholder="搜一搜家乡的味道，如：信阳毛尖、道口烧鸡"
+            placeholder="搜家乡特产，如信阳毛尖"
             size="large"
             clearable
             @keyup.enter="doSearch"
