@@ -1,0 +1,12 @@
+target
+*/target
+node_modules
+mall-ui/node_modules
+mall-ui/dist
+.git
+logs
+data
+uploads
+*.log
+*.zip
+
