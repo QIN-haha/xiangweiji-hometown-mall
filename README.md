@@ -1,0 +1,104 @@
+# 乡味集·家乡特色产品交易平台
+
+乡味集是《JAVA+WEB 应用开发》课程设计项目，采用 Spring Boot 2.7 与 Vue 3 构建面向买家、商家和平台管理员的家乡特色产品交易平台。系统覆盖商品浏览、购物车、订单、模拟支付、退款、评价、店铺入驻和后台审核等完整业务链路。
+
+## 技术栈
+
+| 层次 | 主要技术 |
+| --- | --- |
+| 后端 | Java 8、Spring Boot 2.7.18、Spring MVC、Spring Validation、Spring Cache |
+| 数据访问 | MyBatis-Plus 3.5.3.2、H2 2.1.214、MySQL 8 |
+| 安全与接口 | JWT、拦截器、图形验证码、SpringDoc OpenAPI |
+| 前端 | Vue 3、Vite 5、Vue Router、Pinia、Element Plus、Axios、ECharts |
+| 测试 | JUnit 5、MockMvc、JaCoCo、PowerShell 接口回归、JMeter、Lighthouse |
+| 部署 | 可执行 JAR、Dockerfile、Docker Compose、MySQL 8、Redis 7 |
+
+## 主要功能
+
+- 买家端：首页、分类、搜索、商品与店铺详情、收藏、购物车、收货地址、下单、模拟支付、退款、确认收货、评价和个人资料。
+- 商家端：经营概览、店铺资料、商品发布与上下架、订单查询、发货和退款处理。
+- 管理端：平台概览、用户状态、店铺入驻审核、商品审核、分类、轮播图和审核记录管理。
+- 公共能力：统一响应与异常处理、参数校验、角色权限、JWT 登录态、操作日志、分页和缓存。
+
+## 工程结构
+
+```text
+hometown-mall/
+├─ mall-common/       通用响应、异常、常量与工具
+├─ mall-domain/       实体、DTO、VO 与 MyBatis-Plus Mapper
+├─ mall-service/      认证、商品、购物车、订单、店铺和后台业务
+├─ mall-web/          Controller、配置、安全拦截、测试与前端静态资源
+├─ mall-ui/           Vue 3 前端源码
+├─ deploy/docker/     容器化部署说明
+├─ docs/              OpenAPI、PDM、测试统计等工程文档
+├─ Dockerfile
+├─ docker-compose.yml
+└─ hometown_mall.sql  MySQL 8 初始化脚本
+```
+
+## 快速运行
+
+环境要求：JDK 8、Maven 3.9。默认配置使用本地 H2 文件数据库，无需安装 MySQL 或 Redis。
+
+```bash
+mvn clean package -DskipTests
+java -jar mall-web/target/hometown-mall.jar
+```
+
+访问 `http://localhost:8080`。源码路径包含中文时，建议先将工程映射或复制到纯 ASCII 路径再执行 Maven 构建。
+
+交付包中已包含可执行 JAR，也可直接运行：
+
+```bash
+java -jar hometown-mall.jar
+```
+
+默认账号密码均为 `123456`。
+
+| 角色 | 用户名 |
+| --- | --- |
+| 买家 | buyer |
+| 商家 | merchant |
+| 管理员 | admin |
+
+## 数据库与接口
+
+- 默认 H2 数据文件位于运行目录下的 `data/`。
+- MySQL 8 可执行 `hometown_mall.sql` 后，以 `--spring.profiles.active=mysql` 启动。默认连接参数见 `application-mysql.yml`，部署时可通过环境变量覆盖。
+- OpenAPI 文档入口为 `http://localhost:8080/swagger-ui.html`，原始规范位于 `docs/openapi.yaml` 与 `docs/openapi.json`。
+- 数据库表说明与 PowerDesigner XML 位于 `docs/pdm/`。
+
+## 前端开发
+
+```bash
+cd mall-ui
+npm install
+npm run dev
+```
+
+生产构建执行 `npm run build`，产物输出到 `mall-ui/dist/`。后端运行所需的静态文件已同步在 `mall-web/src/main/resources/static/`。
+
+## 容器化配置
+
+`docker-compose.yml` 编排 MySQL 8、Redis 7 和应用服务，宿主机访问端口为 `8090`。详细命令见 `deploy/docker/README.md`。验收环境未安装 Docker，因此提交中的容器配置保留为部署方案。
+
+## 测试与质量记录
+
+```powershell
+mvn clean verify
+powershell -ExecutionPolicy Bypass -File ..\..\e2e.ps1
+```
+
+当前记录为 11 个 JUnit 测试全部通过，8081 环境接口回归 86/86 通过，JaCoCo 行覆盖率 49.0%。JMeter、Lighthouse、Surefire 与 JaCoCo 明细保存在交付包的测试报告目录。
+
+## 实现边界
+
+- 支付流程为模拟支付，不接入真实支付渠道。
+- 数据库采用逻辑关联、唯一约束和索引，没有建立物理外键。
+- 容器配置未在本次验收机器上实际构建运行。
+- 用户调研文档保留空白回收登记，未补造问卷样本或统计数据。
+
+## Git 提交
+
+本仓库按模块、页面和工程交付内容组织本地提交记录。远程仓库地址与推送状态以实际 Git 配置为准。
+

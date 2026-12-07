@@ -1,0 +1,31 @@
+# Build output
+target/
+*/target/
+dist/
+mall-ui/dist/
+
+# Dependencies and tool caches
+node_modules/
+mall-ui/node_modules/
+*.class
+
+# Local runtime data and logs
+data/
+logs/
+uploads/
+*.log
+*.pid
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Packaged artifacts and local environment files
+*.zip
+*.jar
+.env
+.env.local
+
