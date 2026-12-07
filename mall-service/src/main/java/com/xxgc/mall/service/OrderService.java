@@ -1,0 +1,363 @@
+package com.xxgc.mall.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.xxgc.mall.common.BizException;
+import com.xxgc.mall.common.PageResult;
+import com.xxgc.mall.common.ResultCode;
+import com.xxgc.mall.domain.dto.OrderCreateDTO;
+import com.xxgc.mall.domain.entity.*;
+import com.xxgc.mall.domain.mapper.*;
+import com.xxgc.mall.domain.vo.OrderVO;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+
+/**
+ * 订单主流程：下单、支付、取消、发货、收货、退款。
+ */
+@Service
+public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
+
+    @Resource
+    private OrderItemMapper orderItemMapper;
+
+    @Resource
+    private ProductMapper productMapper;
+
+    @Resource
+    private ShopMapper shopMapper;
+
+    @Resource
+    private AddressMapper addressMapper;
+
+    @Resource
+    private PaymentRecordMapper paymentRecordMapper;
+
+    @Resource
+    private LogisticsMapper logisticsMapper;
+
+    @Resource
+    private CartService cartService;
+
+    @Resource
+    private SysUserMapper userMapper;
+
+    /**
+     * 按店铺拆单，下单即扣库存。返回新订单 ID 列表。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public List<Long> create(Long userId, OrderCreateDTO dto) {
+        Address address = addressMapper.selectById(dto.getAddressId());
+        if (address == null || !address.getUserId().equals(userId)) {
+            throw new BizException(ResultCode.ADDRESS_REQUIRED);
+        }
+        List<OrderCreateDTO.Item> items = new ArrayList<>();
+        if (Boolean.TRUE.equals(dto.getFromCart())) {
+            for (CartItem ci : cartService.checkedItems(userId)) {
+                OrderCreateDTO.Item item = new OrderCreateDTO.Item();
+                item.setProductId(ci.getProductId());
+                item.setQuantity(ci.getQuantity());
+                items.add(item);
+            }
+        } else if (dto.getItems() != null) {
+            items.addAll(dto.getItems());
+        }
+        if (items.isEmpty()) {
+            throw new BizException(ResultCode.CART_EMPTY);
+        }
+
+        Map<Long, Product> products = new HashMap<>();
+        for (OrderCreateDTO.Item item : items) {
+            Product p = productMapper.selectById(item.getProductId());
+            if (p == null || p.getStatus() != 1) {
+                throw new BizException(ResultCode.PRODUCT_OFF_SALE);
+            }
+            if (item.getQuantity() == null || item.getQuantity() < 1) {
+                throw new BizException("商品数量不正确");
+            }
+            if (p.getStock() < item.getQuantity()) {
+                throw new BizException(p.getName() + " 库存不足");
+            }
+            products.put(p.getId(), p);
+        }
+
+        Map<Long, List<OrderCreateDTO.Item>> byShop = items.stream()
+                .collect(Collectors.groupingBy(i -> products.get(i.getProductId()).getShopId(), LinkedHashMap::new, Collectors.toList()));
+
+        String addressText = String.join("", nullSafe(address.getProvince()), nullSafe(address.getCity()),
+                nullSafe(address.getDistrict()), nullSafe(address.getDetail()));
+        List<Long> orderIds = new ArrayList<>();
+        for (Map.Entry<Long, List<OrderCreateDTO.Item>> entry : byShop.entrySet()) {
+            BigDecimal total = BigDecimal.ZERO;
+            for (OrderCreateDTO.Item item : entry.getValue()) {
+                Product p = products.get(item.getProductId());
+                total = total.add(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            }
+            BigDecimal freight = total.compareTo(new BigDecimal("99")) >= 0 ? BigDecimal.ZERO : new BigDecimal("8.00");
+
+            Orders order = new Orders();
+            order.setOrderNo(generateOrderNo());
+            order.setUserId(userId);
+            order.setShopId(entry.getKey());
+            order.setTotalAmount(total);
+            order.setFreight(freight);
+            order.setPayAmount(total.add(freight));
+            order.setStatus(0);
+            order.setReceiverName(address.getReceiverName());
+            order.setReceiverPhone(address.getPhone());
+            order.setReceiverAddress(addressText);
+            order.setRemark(dto.getRemark());
+            save(order);
+            orderIds.add(order.getId());
+
+            for (OrderCreateDTO.Item item : entry.getValue()) {
+                Product p = products.get(item.getProductId());
+                int changed = productMapper.deductStock(p.getId(), item.getQuantity());
+                if (changed == 0) {
+                    throw new BizException(ResultCode.STOCK_NOT_ENOUGH);
+                }
+                OrderItem oi = new OrderItem();
+                oi.setOrderId(order.getId());
+                oi.setProductId(p.getId());
+                oi.setProductName(p.getName());
+                oi.setProductImage(p.getMainImage());
+                oi.setPrice(p.getPrice());
+                oi.setQuantity(item.getQuantity());
+                oi.setSubtotal(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+                oi.setReviewed(0);
+                orderItemMapper.insert(oi);
+            }
+        }
+        if (Boolean.TRUE.equals(dto.getFromCart())) {
+            cartService.removeChecked(userId);
+        }
+        return orderIds;
+    }
+
+    public PageResult<OrderVO> myOrders(Long userId, Integer status, int pageNum, int pageSize) {
+        LambdaQueryWrapper<Orders> qw = new LambdaQueryWrapper<Orders>()
+                .eq(Orders::getUserId, userId).orderByDesc(Orders::getCreateTime);
+        if (status != null) {
+            qw.eq(Orders::getStatus, status);
+        }
+        Page<Orders> page = page(new Page<>(pageNum, pageSize), qw);
+        return new PageResult<>(page.getTotal(), toVOList(page.getRecords()));
+    }
+
+    public PageResult<OrderVO> shopOrders(Long shopId, Integer status, String keyword, int pageNum, int pageSize) {
+        LambdaQueryWrapper<Orders> qw = new LambdaQueryWrapper<Orders>()
+                .eq(Orders::getShopId, shopId).orderByDesc(Orders::getCreateTime);
+        if (status != null) {
+            qw.eq(Orders::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            qw.like(Orders::getOrderNo, keyword);
+        }
+        Page<Orders> page = page(new Page<>(pageNum, pageSize), qw);
+        return new PageResult<>(page.getTotal(), toVOList(page.getRecords()));
+    }
+
+    public PageResult<OrderVO> allOrders(Integer status, String keyword, int pageNum, int pageSize) {
+        LambdaQueryWrapper<Orders> qw = new LambdaQueryWrapper<Orders>().orderByDesc(Orders::getCreateTime);
+        if (status != null) {
+            qw.eq(Orders::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            qw.and(w -> w.like(Orders::getOrderNo, keyword)
+                    .or().like(Orders::getReceiverName, keyword)
+                    .or().like(Orders::getReceiverPhone, keyword));
+        }
+        Page<Orders> page = page(new Page<>(pageNum, pageSize), qw);
+        return new PageResult<>(page.getTotal(), toVOList(page.getRecords()));
+    }
+
+    public OrderVO detail(Long orderId, Long userId, String role) {
+        Orders order = getById(orderId);
+        if (order == null) {
+            throw new BizException(ResultCode.NOT_FOUND);
+        }
+        boolean admin = "ADMIN".equals(role);
+        boolean buyer = order.getUserId().equals(userId);
+        boolean merchant = "MERCHANT".equals(role) && ownsShop(order.getShopId(), userId);
+        if (!admin && !buyer && !merchant) {
+            throw new BizException(ResultCode.FORBIDDEN);
+        }
+        return toVOList(Collections.singletonList(order)).get(0);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void pay(Long orderId, Long userId) {
+        Orders order = requireOwnOrder(orderId, userId);
+        if (order.getStatus() != 0) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        order.setStatus(1);
+        order.setPayTime(LocalDateTime.now());
+        updateById(order);
+
+        PaymentRecord record = new PaymentRecord();
+        record.setOrderId(order.getId());
+        record.setOrderNo(order.getOrderNo());
+        record.setPayNo("PAY" + System.currentTimeMillis() + ThreadLocalRandom.current().nextInt(1000, 9999));
+        record.setAmount(order.getPayAmount());
+        record.setPayType("MOCK");
+        record.setStatus(1);
+        record.setPayTime(LocalDateTime.now());
+        paymentRecordMapper.insert(record);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void cancel(Long orderId, Long userId) {
+        Orders order = requireOwnOrder(orderId, userId);
+        if (order.getStatus() != 0) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        order.setStatus(4);
+        order.setCancelTime(LocalDateTime.now());
+        updateById(order);
+        restoreStock(orderId);
+    }
+
+    public void confirm(Long orderId, Long userId) {
+        Orders order = requireOwnOrder(orderId, userId);
+        if (order.getStatus() != 2) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        order.setStatus(3);
+        order.setFinishTime(LocalDateTime.now());
+        updateById(order);
+    }
+
+    public void requestRefund(Long orderId, Long userId) {
+        Orders order = requireOwnOrder(orderId, userId);
+        if (order.getStatus() != 1 && order.getStatus() != 2 && order.getStatus() != 3) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        order.setStatus(5);
+        updateById(order);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void approveRefund(Long orderId, Long shopId) {
+        Orders order = getById(orderId);
+        if (order == null || order.getStatus() != 5) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        if (shopId != null && !order.getShopId().equals(shopId)) {
+            throw new BizException(ResultCode.FORBIDDEN);
+        }
+        boolean shipped = logisticsMapper.selectCount(new LambdaQueryWrapper<Logistics>()
+                .eq(Logistics::getOrderId, orderId)) > 0;
+        order.setStatus(6);
+        updateById(order);
+        if (!shipped) {
+            restoreStock(orderId);
+        }
+    }
+
+    public void rejectRefund(Long orderId, Long shopId) {
+        Orders order = getById(orderId);
+        if (order == null || order.getStatus() != 5) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        if (shopId != null && !order.getShopId().equals(shopId)) {
+            throw new BizException(ResultCode.FORBIDDEN);
+        }
+        boolean shipped = logisticsMapper.selectCount(new LambdaQueryWrapper<Logistics>()
+                .eq(Logistics::getOrderId, orderId)) > 0;
+        order.setStatus(shipped ? 2 : 1);
+        updateById(order);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void ship(Long orderId, Long shopId, String company, String trackingNo) {
+        Orders order = getById(orderId);
+        if (order == null || !order.getShopId().equals(shopId)) {
+            throw new BizException(ResultCode.NOT_FOUND);
+        }
+        if (order.getStatus() != 1) {
+            throw new BizException(ResultCode.ORDER_STATUS_ERROR);
+        }
+        order.setStatus(2);
+        order.setShipTime(LocalDateTime.now());
+        updateById(order);
+        Logistics logistics = new Logistics();
+        logistics.setOrderId(orderId);
+        logistics.setCompany(company);
+        logistics.setTrackingNo(trackingNo);
+        logistics.setStatus("运输中");
+        logisticsMapper.insert(logistics);
+    }
+
+    public List<OrderVO> toVOList(List<Orders> orders) {
+        if (orders.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Long> ids = orders.stream().map(Orders::getId).collect(Collectors.toList());
+        Map<Long, List<OrderItem>> itemsByOrder = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                        .in(OrderItem::getOrderId, ids)).stream()
+                .collect(Collectors.groupingBy(OrderItem::getOrderId));
+        Map<Long, Shop> shops = shopMapper.selectBatchIds(
+                        orders.stream().map(Orders::getShopId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(Shop::getId, s -> s));
+        Map<Long, SysUser> users = userMapper.selectBatchIds(
+                        orders.stream().map(Orders::getUserId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(SysUser::getId, u -> u));
+        Map<Long, Logistics> logisticsMap = logisticsMapper.selectList(new LambdaQueryWrapper<Logistics>()
+                        .in(Logistics::getOrderId, ids)).stream()
+                .collect(Collectors.toMap(Logistics::getOrderId, l -> l, (a, b) -> a));
+        List<OrderVO> result = new ArrayList<>();
+        for (Orders o : orders) {
+            OrderVO vo = new OrderVO();
+            org.springframework.beans.BeanUtils.copyProperties(o, vo);
+            Shop shop = shops.get(o.getShopId());
+            vo.setShopName(shop == null ? "" : shop.getName());
+            SysUser buyer = users.get(o.getUserId());
+            vo.setBuyerName(buyer == null ? "" : buyer.getRealName());
+            vo.setItems(itemsByOrder.getOrDefault(o.getId(), new ArrayList<>()));
+            vo.setLogistics(logisticsMap.get(o.getId()));
+            result.add(vo);
+        }
+        return result;
+    }
+
+    private void restoreStock(Long orderId) {
+        List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                .eq(OrderItem::getOrderId, orderId));
+        for (OrderItem item : items) {
+            productMapper.restoreStock(item.getProductId(), item.getQuantity());
+        }
+    }
+
+    private Orders requireOwnOrder(Long orderId, Long userId) {
+        Orders order = getById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BizException(ResultCode.NOT_FOUND);
+        }
+        return order;
+    }
+
+    private boolean ownsShop(Long shopId, Long userId) {
+        Shop shop = shopMapper.selectById(shopId);
+        return shop != null && shop.getUserId().equals(userId);
+    }
+
+    private String generateOrderNo() {
+        return "XW" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                + ThreadLocalRandom.current().nextInt(1000, 9999);
+    }
+
+    private String nullSafe(String value) {
+        return value == null ? "" : value;
+    }
+}
