@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 乡味集家乡特色产品交易平台 物理数据模型（PDM 描述） -->
+<PhysicalDataModel name="乡味集" dbms="MySQL 8.0" tableCount="14">
+  <Table name="sys_user">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="username" dataType="VARCHAR(50)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="password" dataType="VARCHAR(100)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="real_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="nickname" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="phone" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="email" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="avatar" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="role" dataType="VARCHAR(20)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="CONSTRAINT" dataType="uk" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="shop">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="name" dataType="VARCHAR(100)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="logo" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="description" dataType="VARCHAR(1000)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="province" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="city" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="address" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="contact_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="contact_phone" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="license_no" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="reject_reason" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="rating" dataType="DECIMAL(3,1)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="sales_count" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="category">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="parent_id" dataType="BIGINT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="name" dataType="VARCHAR(50)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="icon" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="sort" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="product">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="shop_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="category_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="name" dataType="VARCHAR(100)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="subtitle" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="main_image" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="detail_images" dataType="TEXT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="price" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="original_price" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="stock" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="sales" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="unit" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="origin" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="spec" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="description" dataType="TEXT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="reject_reason" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="is_hot" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="is_new" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="cart_item">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="product_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="quantity" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="checked" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="orders">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="order_no" dataType="VARCHAR(40)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="shop_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="total_amount" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="pay_amount" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="freight" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="receiver_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="receiver_phone" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="receiver_address" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="remark" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="pay_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="ship_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="finish_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="cancel_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="CONSTRAINT" dataType="uk" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="order_item">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="order_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="product_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="product_name" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="product_image" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="price" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="quantity" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="subtotal" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="reviewed" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="payment_record">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="order_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="order_no" dataType="VARCHAR(40)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="pay_no" dataType="VARCHAR(60)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="amount" dataType="DECIMAL(10,2)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="pay_type" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="pay_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="address">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="receiver_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="phone" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="province" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="city" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="district" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="detail" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="is_default" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="review">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="order_id" dataType="BIGINT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="product_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="user_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="avatar" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="rating" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="content" dataType="VARCHAR(1000)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="images" dataType="TEXT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="reply" dataType="VARCHAR(500)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="favorite">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="user_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="product_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="logistics">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="order_id" dataType="BIGINT" primaryKey="false" mandatory="true" comment=""/>
+    <Column name="company" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="tracking_no" dataType="VARCHAR(60)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="VARCHAR(30)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="audit_record">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="target_type" dataType="VARCHAR(20)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="target_id" dataType="BIGINT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="target_name" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="auditor_id" dataType="BIGINT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="auditor_name" dataType="VARCHAR(50)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="result" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="remark" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+  <Table name="banner">
+    <Column name="id" dataType="BIGINT" primaryKey="true" mandatory="false" comment=""/>
+    <Column name="title" dataType="VARCHAR(100)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="subtitle" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="image" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="link" dataType="VARCHAR(255)" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="sort" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="status" dataType="INT" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="create_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+    <Column name="update_time" dataType="DATETIME" primaryKey="false" mandatory="false" comment=""/>
+  </Table>
+</PhysicalDataModel>
