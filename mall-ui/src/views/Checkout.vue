@@ -7,7 +7,9 @@
       </div>
       <div class="checkout-steps" aria-label="结算进度">
         <div class="checkout-step is-done">
-          <span class="step-dot"><el-icon><Check /></el-icon></span>
+          <span class="step-dot"
+            ><el-icon><Check /></el-icon
+          ></span>
           <span>购物车</span>
         </div>
         <span class="step-line is-done"></span>
@@ -265,8 +267,7 @@ async function load() {
       const cartRes = await cartApi.list();
       const checkedItems = (cartRes.data || []).filter((item) => item.checked === 1);
       const unavailable = checkedItems.some(
-        (item) =>
-          item.status !== 1 || Number(item.stock || 0) < Number(item.quantity || 0)
+        (item) => item.status !== 1 || Number(item.stock || 0) < Number(item.quantity || 0)
       );
       if (unavailable) {
         items.value = [];
@@ -274,16 +275,16 @@ async function load() {
         return;
       }
       items.value = checkedItems.map((item) => ({
-          productId: item.productId,
-          name: item.productName,
-          mainImage: item.mainImage,
-          price: item.price,
-          quantity: item.quantity,
-          shopId: item.shopId,
-          shopName: item.shopName,
-          origin: item.origin,
-          spec: "商城在售规格",
-        }));
+        productId: item.productId,
+        name: item.productName,
+        mainImage: item.mainImage,
+        price: item.price,
+        quantity: item.quantity,
+        shopId: item.shopId,
+        shopName: item.shopName,
+        origin: item.origin,
+        spec: "商城在售规格",
+      }));
     } else {
       const productRes = await productApi.detail(route.query.productId);
       const product = productRes.data;

@@ -51,7 +51,10 @@ export default [
       "vue/first-attribute-linebreak": "off",
       "vue/html-closing-bracket-newline": "off",
       "vue/attributes-order": "off",
-      "no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
+      "no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" },
+      ],
       "no-empty": ["error", { allowEmptyCatch: true }],
       // 中文排版中的全角空格属于正文内容
       "no-irregular-whitespace": "off",
@@ -61,4 +64,3 @@ export default [
     ignores: ["dist/**", "node_modules/**"],
   },
 ];
-

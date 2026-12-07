@@ -190,7 +190,12 @@
           </el-tab-pane>
           <el-tab-pane label="店铺信息" name="shop">
             <div v-if="shop" class="shop-detail">
-              <img :src="resolveImage(shop.logo)" alt="" loading="lazy" @error="applyImageFallback" />
+              <img
+                :src="resolveImage(shop.logo)"
+                alt=""
+                loading="lazy"
+                @error="applyImageFallback"
+              />
               <div>
                 <h3>{{ shop.name }}</h3>
                 <p>{{ shop.description }}</p>
@@ -294,9 +299,7 @@ const loadErrorSubtitle = computed(() =>
     ? "该商品已停止销售，您可以返回商品列表看看其他家乡好物。"
     : loadError.value
 );
-const loadErrorIcon = computed(() =>
-  loadError.value.includes("下架") ? "warning" : "error"
-);
+const loadErrorIcon = computed(() => (loadError.value.includes("下架") ? "warning" : "error"));
 
 function money(value) {
   return Number(value || 0).toFixed(2);

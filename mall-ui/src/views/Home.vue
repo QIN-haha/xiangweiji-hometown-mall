@@ -98,7 +98,11 @@
             :to="'/shop/' + shop.id"
             class="shop-row"
           >
-            <img :src="shop.logo || '/images/products/shop.jpg'" alt="" @error="applyShopFallback" />
+            <img
+              :src="shop.logo || '/images/products/shop.jpg'"
+              alt=""
+              @error="applyShopFallback"
+            />
             <div class="shop-row-main">
               <div class="shop-row-top">
                 <strong>{{ shop.name }}</strong>

@@ -67,13 +67,16 @@ java -jar hometown-mall.jar
 - MySQL 8 可执行 `hometown_mall.sql` 后，以 `--spring.profiles.active=mysql` 启动。默认连接参数见 `application-mysql.yml`，部署时可通过环境变量覆盖。
 - OpenAPI 文档入口为 `http://localhost:8080/swagger-ui.html`，原始规范位于 `docs/openapi.yaml` 与 `docs/openapi.json`。
 - 数据库表说明与 PowerDesigner XML 位于 `docs/pdm/`。
+- H2 控制台在交付配置中关闭，避免部分中文 Windows 主机名触发 H2 的本地地址解析异常；演示数据由 `db/schema.sql` 与 `db/data.sql` 自动初始化。
 
 ## 前端开发
 
+前端使用 Node.js 18 及以上版本与 pnpm。
+
 ```bash
 cd mall-ui
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 生产构建执行 `npm run build`，产物输出到 `mall-ui/dist/`。后端运行所需的静态文件已同步在 `mall-web/src/main/resources/static/`。
@@ -86,10 +89,9 @@ npm run dev
 
 ```powershell
 mvn clean verify
-powershell -ExecutionPolicy Bypass -File ..\..\e2e.ps1
 ```
 
-当前记录为 11 个 JUnit 测试全部通过，8081 环境接口回归 86/86 通过，JaCoCo 行覆盖率 48.4%，分支覆盖率 41.5%，方法覆盖率 48.5%。JMeter、Lighthouse、Surefire 与 JaCoCo 明细保存在交付包的测试报告目录。
+2026-12-08 对最终源码重新执行 `mvn clean verify`，11 个 JUnit 测试全部通过；8081 环境接口回归 86/86 通过。JaCoCo 行覆盖率 48.4%，分支覆盖率 41.5%，方法覆盖率 48.5%。接口回归日志、JMeter 原始统计、Lighthouse 报告、Surefire 与 JaCoCo 明细均随交付材料保存。JMeter 原始统计为 740346 次请求、平均响应 71.0 ms、P90 220 ms、P95 444 ms、P99 867 ms、最大响应 3139 ms、平均吞吐 6166.5 次/秒，错误率 0%。
 
 ## 实现边界
 

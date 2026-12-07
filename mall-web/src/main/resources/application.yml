@@ -40,8 +40,7 @@ spring:
       data-locations: classpath:db/data.sql
   h2:
     console:
-      enabled: true
-      path: /h2-console
+      enabled: false
   jackson:
     default-property-inclusion: always
   web:

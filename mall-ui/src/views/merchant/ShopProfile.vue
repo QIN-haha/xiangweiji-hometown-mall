@@ -1,7 +1,11 @@
 <template>
   <div v-loading="loading" class="shop-page">
     <section v-if="shop" class="card head-card">
-      <img :src="shop.logo || '/images/products/shop.jpg'" alt="店铺logo" @error="applyLogoFallback" />
+      <img
+        :src="shop.logo || '/images/products/shop.jpg'"
+        alt="店铺logo"
+        @error="applyLogoFallback"
+      />
       <div class="head-main">
         <div class="name-line">
           <h3>{{ shop.name }}</h3>
