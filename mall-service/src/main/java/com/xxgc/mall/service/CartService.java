@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
 @Service
 public class CartService extends ServiceImpl<CartItemMapper, CartItem> {
 
+    private static final int MAX_PURCHASE_PER_ORDER = 20;
+
     @Resource
     private ProductMapper productMapper;
 
@@ -72,18 +74,15 @@ public class CartService extends ServiceImpl<CartItemMapper, CartItem> {
 
     public void add(Long userId, Long productId, int quantity) {
         Product product = productMapper.selectById(productId);
-        if (product == null || product.getStatus() != 1) {
-            throw new BizException(ResultCode.PRODUCT_OFF_SALE);
-        }
+        assertPurchasable(product, quantity);
         CartItem exist = getOne(new LambdaQueryWrapper<CartItem>()
                 .eq(CartItem::getUserId, userId).eq(CartItem::getProductId, productId));
         if (exist != null) {
-            exist.setQuantity(Math.min(exist.getQuantity() + quantity, product.getStock()));
+            int targetQuantity = exist.getQuantity() + quantity;
+            assertPurchasable(product, targetQuantity);
+            exist.setQuantity(targetQuantity);
             updateById(exist);
             return;
-        }
-        if (quantity > product.getStock()) {
-            throw new BizException(ResultCode.STOCK_NOT_ENOUGH);
         }
         CartItem item = new CartItem();
         item.setUserId(userId);
@@ -99,12 +98,30 @@ public class CartService extends ServiceImpl<CartItemMapper, CartItem> {
             throw new BizException(ResultCode.NOT_FOUND);
         }
         if (quantity != null) {
-            item.setQuantity(Math.max(1, quantity));
+            if (quantity < 1) {
+                throw new BizException(ResultCode.PARAM_ERROR.getCode(), "商品数量至少为 1 件");
+            }
+            Product product = productMapper.selectById(item.getProductId());
+            assertPurchasable(product, quantity);
+            item.setQuantity(quantity);
         }
         if (checked != null) {
             item.setChecked(checked);
         }
         updateById(item);
+    }
+
+    private void assertPurchasable(Product product, int quantity) {
+        if (product == null || product.getStatus() == null || product.getStatus() != 1) {
+            throw new BizException(ResultCode.PRODUCT_OFF_SALE);
+        }
+        int stock = product.getStock() == null ? 0 : product.getStock();
+        if (stock <= 0 || quantity > stock) {
+            throw new BizException(ResultCode.STOCK_NOT_ENOUGH);
+        }
+        if (quantity > MAX_PURCHASE_PER_ORDER) {
+            throw new BizException(ResultCode.PURCHASE_LIMIT);
+        }
     }
 
     public void removeItem(Long userId, Long id) {

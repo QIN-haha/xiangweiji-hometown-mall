@@ -1,7 +1,12 @@
 <template>
   <div class="shop-page" v-loading="loading">
     <section v-if="shop.id" class="shop-hero">
-      <img :src="shop.logo || '/images/shop-default.svg'" alt="" class="shop-logo" />
+      <img
+        :src="shop.logo || '/images/products/shop.jpg'"
+        alt=""
+        class="shop-logo"
+        @error="applyShopFallback"
+      />
       <div class="hero-main">
         <div class="hero-title">
           <h1>{{ shop.name }}</h1>
@@ -24,9 +29,9 @@
         </div>
       </div>
       <div class="hero-score">
-        <strong>{{ Number(shop.rating || 5).toFixed(1) }}</strong>
-        <el-rate :model-value="Number(shop.rating || 5)" disabled size="small" />
-        <span>店铺评分</span>
+        <strong>{{ ratingText }}</strong>
+        <el-rate :model-value="Number(shop.rating || 0)" disabled size="small" />
+        <span>{{ Number(shop.rating || 0) > 0 ? "店铺评分" : "暂无评分" }}</span>
       </div>
     </section>
 
@@ -44,10 +49,20 @@
         </div>
         <span class="muted">共 {{ total }} 件</span>
       </div>
+      <el-alert
+        v-if="loadError"
+        :title="loadError"
+        type="error"
+        :closable="false"
+        show-icon
+        class="shop-alert"
+      >
+        <el-button link type="primary" @click="load">重新加载</el-button>
+      </el-alert>
       <div v-if="products.length" class="grid">
         <ProductCard v-for="item in products" :key="item.id" :product="item" />
       </div>
-      <el-empty v-else-if="!loading" description="店铺正在备货，稍后再来看看" />
+      <el-empty v-else-if="!loading && !loadError" description="店铺正在备货，稍后再来看看" />
       <div v-if="total > pageSize" class="pager">
         <el-pagination
           background
@@ -63,7 +78,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Location, Phone, Shop, Van } from "@element-plus/icons-vue";
 import ProductCard from "../components/ProductCard.vue";
@@ -76,17 +91,42 @@ const total = ref(0);
 const pageNum = ref(1);
 const pageSize = 12;
 const loading = ref(false);
+const loadError = ref("");
+
+const ratingText = computed(() => {
+  const rating = Number(shop.value.rating || 0);
+  return rating > 0 ? rating.toFixed(1) : "—";
+});
+
+function applyShopFallback(event) {
+  const image = event.target;
+  const fallback = "/images/products/shop.jpg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
 
 async function load() {
   loading.value = true;
+  loadError.value = "";
   try {
-    const [shopRes, productRes] = await Promise.all([
+    const [shopRes, productRes] = await Promise.allSettled([
       productApi.shopDetail(route.params.id),
       productApi.shopProducts(route.params.id, { pageNum: pageNum.value, pageSize }),
     ]);
-    shop.value = shopRes.data || {};
-    products.value = productRes.data.records || [];
-    total.value = productRes.data.total || 0;
+    if (shopRes.status === "fulfilled") shop.value = shopRes.value.data || {};
+    if (productRes.status === "fulfilled") {
+      products.value = productRes.value.data.records || [];
+      total.value = productRes.value.data.total || 0;
+    } else {
+      products.value = [];
+      total.value = 0;
+    }
+    loadError.value =
+      shopRes.status === "rejected" || productRes.status === "rejected"
+        ? "店铺信息或商品加载失败，请稍后重试"
+        : "";
+  } catch (error) {
+    loadError.value = error.message || "店铺加载失败，请稍后重试";
   } finally {
     loading.value = false;
   }
@@ -222,6 +262,10 @@ watch(
   margin-top: 30px;
 }
 
+.shop-alert {
+  margin-bottom: 16px;
+}
+
 @media (max-width: 1080px) {
   .shop-hero {
     flex-wrap: wrap;
@@ -235,6 +279,40 @@ watch(
   }
   .grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .shop-page {
+    padding: 16px 14px 50px;
+  }
+
+  .shop-hero {
+    padding: 22px 18px;
+    gap: 16px;
+  }
+
+  .shop-logo {
+    width: 74px;
+    height: 74px;
+    border-radius: 14px;
+  }
+
+  .hero-title {
+    flex-wrap: wrap;
+  }
+
+  .hero-title h1 {
+    font-size: 23px;
+  }
+
+  .hero-score strong {
+    font-size: 30px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
 }
 </style>

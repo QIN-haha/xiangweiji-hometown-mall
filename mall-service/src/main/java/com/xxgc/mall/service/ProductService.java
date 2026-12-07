@@ -96,6 +96,9 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
         if (product == null) {
             throw new BizException(ResultCode.NOT_FOUND);
         }
+        if (product.getStatus() == null || product.getStatus() != 1) {
+            throw new BizException(ResultCode.PRODUCT_OFF_SALE);
+        }
         ProductVO vo = toVOList(Collections.singletonList(product), userId).get(0);
         List<Review> reviews = reviewMapper.selectList(new LambdaQueryWrapper<Review>()
                 .eq(Review::getProductId, id));
@@ -105,7 +108,7 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
             vo.setRating(sum.divide(BigDecimal.valueOf(reviews.size()), 1, RoundingMode.HALF_UP));
             vo.setReviewCount(reviews.size());
         } else {
-            vo.setRating(new BigDecimal("5.0"));
+            vo.setRating(BigDecimal.ZERO);
             vo.setReviewCount(0);
         }
         return vo;
@@ -194,7 +197,7 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
             vo.setShopName(shopNames.get(p.getShopId()));
             vo.setCategoryName(categoryNames.get(p.getCategoryId()));
             vo.setFavorite(favorites.contains(p.getId()));
-            vo.setRating(new BigDecimal("4.9"));
+            vo.setRating(BigDecimal.ZERO);
             vo.setReviewCount(0);
             result.add(vo);
         }

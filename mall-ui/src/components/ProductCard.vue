@@ -1,7 +1,12 @@
 <template>
   <router-link :to="'/product/' + product.id" class="product-card">
     <div class="thumb">
-      <img :src="product.mainImage" :alt="product.name" loading="lazy" />
+      <img
+        :src="product.mainImage || '/images/product-placeholder.svg'"
+        :alt="product.name"
+        loading="lazy"
+        @error="applyImageFallback"
+      />
       <span v-if="product.isNew === 1" class="flag new">新品</span>
       <span v-else-if="product.isHot === 1" class="flag hot">热销</span>
     </div>
@@ -31,6 +36,13 @@ defineProps({
 function formatPrice(value) {
   return Number(value || 0).toFixed(2);
 }
+
+function applyImageFallback(event) {
+  const image = event.target;
+  const fallback = "/images/product-placeholder.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
 </script>
 
 <style scoped>
@@ -51,6 +63,11 @@ function formatPrice(value) {
   transform: translateY(-4px);
   box-shadow: 0 16px 34px rgba(94, 62, 32, 0.13);
   border-color: rgba(124, 45, 42, 0.25);
+}
+
+.product-card:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
 }
 
 .thumb {
@@ -142,5 +159,20 @@ function formatPrice(value) {
 .unit-text {
   font-size: 12px;
   color: #a39a8c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .thumb img {
+    transition: none;
+  }
+
+  .product-card:hover {
+    transform: none;
+  }
+
+  .product-card:hover .thumb img {
+    transform: none;
+  }
 }
 </style>

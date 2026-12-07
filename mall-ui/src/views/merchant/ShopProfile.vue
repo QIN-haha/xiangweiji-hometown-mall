@@ -1,7 +1,7 @@
 <template>
   <div v-loading="loading" class="shop-page">
     <section v-if="shop" class="card head-card">
-      <img :src="shop.logo || '/images/logo.svg'" alt="店铺logo" />
+      <img :src="shop.logo || '/images/products/shop.jpg'" alt="店铺logo" @error="applyLogoFallback" />
       <div class="head-main">
         <div class="name-line">
           <h3>{{ shop.name }}</h3>
@@ -80,6 +80,13 @@ import { merchantApi } from "../../api";
 import { shopStatus } from "../../utils/dict";
 
 const loading = ref(false);
+const logoFallback = "/images/products/shop.jpg";
+
+function applyLogoFallback(event) {
+  const image = event.target;
+  if (image.getAttribute("src") === logoFallback) return;
+  image.src = logoFallback;
+}
 const saving = ref(false);
 const shop = ref(null);
 
@@ -195,8 +202,14 @@ onMounted(load);
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   column-gap: 24px;
+}
+
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .form-foot {

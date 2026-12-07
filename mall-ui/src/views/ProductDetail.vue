@@ -8,20 +8,42 @@
       <span class="current">{{ product.name }}</span>
     </div>
 
-    <div v-if="product.id" class="detail-card card">
+    <el-result
+      v-if="loadError"
+      :icon="loadErrorIcon"
+      :title="loadErrorTitle"
+      :sub-title="loadErrorSubtitle"
+      class="load-error card"
+    >
+      <template #extra>
+        <el-button type="primary" @click="load">重新加载</el-button>
+        <router-link to="/products"><el-button>返回商品列表</el-button></router-link>
+      </template>
+    </el-result>
+
+    <div v-else-if="product.id" class="detail-card card">
       <div class="gallery">
         <div class="main-img">
-          <img :src="activeImage" :alt="product.name" />
+          <img
+            :src="resolveImage(activeImage)"
+            :alt="product.name"
+            loading="eager"
+            fetchpriority="high"
+            @error="applyImageFallback"
+          />
         </div>
-        <div class="thumbs">
-          <div
+        <div v-if="images.length > 1" class="thumbs" aria-label="商品图片">
+          <button
             v-for="img in images"
             :key="img"
+            type="button"
             :class="['thumb', { active: img === activeImage }]"
-            @mouseenter="activeImage = img"
+            :aria-label="'查看第 ' + (images.indexOf(img) + 1) + ' 张商品图片'"
+            :aria-pressed="img === activeImage"
+            @click="activeImage = img"
           >
-            <img :src="img" alt="" />
-          </div>
+            <img :src="resolveImage(img)" alt="" loading="lazy" @error="applyImageFallback" />
+          </button>
         </div>
       </div>
 
@@ -47,7 +69,7 @@
           <div class="sales-line">
             <span>已售 {{ product.sales }} 件</span>
             <span>库存 {{ product.stock }} 件</span>
-            <span>评分 {{ product.rating ? Number(product.rating).toFixed(1) : "5.0" }}</span>
+            <span>评分 {{ ratingText }}</span>
           </div>
         </div>
 
@@ -70,15 +92,30 @@
 
         <div class="qty-row">
           <span class="attr-label">数　　量</span>
-          <el-input-number v-model="quantity" :min="1" :max="product.stock || 1" />
-          <span class="stock-tip">每单限购 {{ Math.min(product.stock || 99, 20) }} 件</span>
+          <el-input-number
+            v-model="quantity"
+            :min="1"
+            :max="Math.max(1, purchaseLimit)"
+            :disabled="!inStock"
+          />
+          <span class="stock-tip">
+            {{ inStock ? "每单限购 " + purchaseLimit + " 件" : "暂时售罄" }}
+          </span>
         </div>
 
         <div class="actions">
-          <el-button type="primary" size="large" :icon="ShoppingCart" @click="addToCart"
+          <el-button
+            type="primary"
+            size="large"
+            :icon="ShoppingCart"
+            :loading="adding"
+            :disabled="!inStock"
+            @click="addToCart"
             >加入购物车</el-button
           >
-          <el-button type="success" size="large" @click="buyNow">立即购买</el-button>
+          <el-button type="success" size="large" :disabled="!inStock" @click="buyNow"
+            >立即购买</el-button
+          >
           <el-button size="large" :icon="favorite ? StarFilled : Star" @click="toggleFavorite">
             {{ favorite ? "已收藏" : "收藏" }}
           </el-button>
@@ -98,7 +135,7 @@
       </div>
     </div>
 
-    <div class="detail-body">
+    <div v-if="!loadError && product.id" class="detail-body">
       <div class="detail-main card">
         <el-tabs v-model="tab">
           <el-tab-pane label="商品详情" name="detail">
@@ -106,7 +143,14 @@
               <h3>关于这件特产</h3>
               <p>{{ product.description }}</p>
               <div class="desc-images">
-                <img v-for="img in images" :key="img" :src="img" alt="" />
+                <img
+                  v-for="img in images"
+                  :key="img"
+                  :src="resolveImage(img)"
+                  alt="商品详情图"
+                  loading="lazy"
+                  @error="applyImageFallback"
+                />
               </div>
               <div class="spec-table">
                 <div>
@@ -125,7 +169,12 @@
           <el-tab-pane :label="'商品评价(' + reviewTotal + ')'" name="reviews">
             <div v-if="reviews.length" class="review-list">
               <div v-for="item in reviews" :key="item.id" class="review-item">
-                <img :src="item.avatar || '/images/avatar/default.svg'" alt="" />
+                <img
+                  :src="resolveImage(item.avatar || '/images/avatar/default.svg')"
+                  alt=""
+                  loading="lazy"
+                  @error="applyAvatarFallback"
+                />
                 <div class="review-main">
                   <div class="review-top">
                     <strong>{{ item.userName }}</strong>
@@ -141,7 +190,7 @@
           </el-tab-pane>
           <el-tab-pane label="店铺信息" name="shop">
             <div v-if="shop" class="shop-detail">
-              <img :src="shop.logo" alt="" />
+              <img :src="resolveImage(shop.logo)" alt="" loading="lazy" @error="applyImageFallback" />
               <div>
                 <h3>{{ shop.name }}</h3>
                 <p>{{ shop.description }}</p>
@@ -169,7 +218,12 @@
           :to="'/product/' + item.id"
           class="side-product"
         >
-          <img :src="item.mainImage" alt="" />
+          <img
+            :src="resolveImage(item.mainImage)"
+            alt=""
+            loading="lazy"
+            @error="applyImageFallback"
+          />
           <div>
             <p>{{ item.name }}</p>
             <span class="price">¥{{ money(item.price) }}</span>
@@ -214,39 +268,101 @@ const quantity = ref(1);
 const tab = ref("detail");
 const favorite = ref(false);
 const activeImage = ref("");
+const loadError = ref("");
+const adding = ref(false);
+let detailRequestId = 0;
+
+const fallbackImage = "/images/product-placeholder.svg";
 
 const images = computed(() => {
-  if (!product.value.detailImages) return product.value.mainImage ? [product.value.mainImage] : [];
+  if (!product.value.detailImages) return [product.value.mainImage || fallbackImage];
   const list = product.value.detailImages.split(",").filter(Boolean);
-  return list.length ? list : [product.value.mainImage];
+  return list.length ? list : [product.value.mainImage || fallbackImage];
 });
+
+const inStock = computed(() => Number(product.value.stock || 0) > 0);
+const purchaseLimit = computed(() => Math.min(Number(product.value.stock || 0), 20));
+const ratingText = computed(() => {
+  const rating = Number(product.value.rating || 0);
+  return rating > 0 ? rating.toFixed(1) : "暂无评分";
+});
+const loadErrorTitle = computed(() =>
+  loadError.value.includes("下架") ? "商品已下架" : "商品暂时无法加载"
+);
+const loadErrorSubtitle = computed(() =>
+  loadError.value.includes("下架")
+    ? "该商品已停止销售，您可以返回商品列表看看其他家乡好物。"
+    : loadError.value
+);
+const loadErrorIcon = computed(() =>
+  loadError.value.includes("下架") ? "warning" : "error"
+);
 
 function money(value) {
   return Number(value || 0).toFixed(2);
 }
 
+function resolveImage(value) {
+  return value || fallbackImage;
+}
+
+function applyImageFallback(event) {
+  const image = event.target;
+  if (image.getAttribute("src") === fallbackImage) return;
+  image.src = fallbackImage;
+}
+
+function applyAvatarFallback(event) {
+  const image = event.target;
+  const avatarFallback = "/images/avatar/default.svg";
+  if (image.getAttribute("src") === avatarFallback) return;
+  image.src = avatarFallback;
+}
+
 async function load() {
+  const requestId = ++detailRequestId;
   loading.value = true;
+  loadError.value = "";
+  product.value = {};
+  shop.value = null;
+  related.value = [];
+  reviews.value = [];
+  reviewTotal.value = 0;
   try {
     const res = await productApi.detail(route.params.id);
+    if (requestId !== detailRequestId) return;
     product.value = res.data;
     favorite.value = Boolean(res.data.favorite);
-    activeImage.value = res.data.mainImage;
+    activeImage.value = res.data.mainImage || fallbackImage;
     quantity.value = 1;
 
-    const [reviewRes, shopRes, relatedRes] = await Promise.all([
+    const [reviewResult, shopResult, relatedResult] = await Promise.allSettled([
       productApi.reviews(route.params.id, { pageNum: 1, pageSize: 5 }),
       productApi.shopDetail(res.data.shopId),
       productApi.shopProducts(res.data.shopId, { pageNum: 1, pageSize: 4 }),
     ]);
-    reviews.value = reviewRes.data.records || [];
-    reviewTotal.value = reviewRes.data.total || 0;
-    shop.value = shopRes.data;
-    related.value = (relatedRes.data.records || [])
-      .filter((item) => item.id !== res.data.id)
-      .slice(0, 3);
+    if (reviewResult.status === "fulfilled") {
+      if (requestId !== detailRequestId) return;
+      reviews.value = reviewResult.value.data.records || [];
+      reviewTotal.value = reviewResult.value.data.total || 0;
+    }
+    if (shopResult.status === "fulfilled") {
+      if (requestId !== detailRequestId) return;
+      shop.value = shopResult.value.data;
+    }
+    if (relatedResult.status === "fulfilled") {
+      if (requestId !== detailRequestId) return;
+      related.value = (relatedResult.value.data.records || [])
+        .filter((item) => item.id !== res.data.id)
+        .slice(0, 3);
+    }
+  } catch (error) {
+    if (requestId !== detailRequestId) return;
+    loadError.value = error.message || "请检查网络连接后重试";
   } finally {
-    loading.value = false;
+    if (requestId === detailRequestId) {
+      loading.value = false;
+    }
   }
 }
 
@@ -261,13 +377,26 @@ function requireLogin() {
 
 async function addToCart() {
   if (!requireLogin()) return;
-  await cartApi.add({ productId: product.value.id, quantity: quantity.value });
-  ElMessage.success("已加入购物车");
-  cartStore.load();
+  if (!inStock.value) {
+    ElMessage.warning("该商品暂时售罄");
+    return;
+  }
+  adding.value = true;
+  try {
+    await cartApi.add({ productId: product.value.id, quantity: quantity.value });
+    ElMessage.success("已加入购物车");
+    await cartStore.load();
+  } finally {
+    adding.value = false;
+  }
 }
 
 function buyNow() {
   if (!requireLogin()) return;
+  if (!inStock.value) {
+    ElMessage.warning("该商品暂时售罄");
+    return;
+  }
   router.push({
     path: "/checkout",
     query: { mode: "direct", productId: product.value.id, quantity: quantity.value },
@@ -338,10 +467,18 @@ watch(() => route.params.id, load);
 .thumb {
   width: 66px;
   height: 66px;
+  padding: 0;
+  font: inherit;
+  background: var(--paper-deep);
   border-radius: 8px;
   overflow: hidden;
   border: 2px solid transparent;
   cursor: pointer;
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
 }
 
 .thumb.active {
@@ -678,6 +815,70 @@ watch(() => route.params.id, load);
   }
   .detail-body {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .detail-card {
+    gap: 20px;
+    padding: 16px;
+  }
+
+  .info-head h1 {
+    font-size: 22px;
+  }
+
+  .price.big {
+    font-size: 27px;
+  }
+
+  .sales-line,
+  .promise {
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+
+  .qty-row {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .actions .el-button {
+    flex: 1 1 140px;
+    margin-left: 0;
+  }
+
+  .thumbs {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .detail-main {
+    padding: 6px 16px 22px;
+  }
+
+  .desc-images {
+    grid-template-columns: 1fr;
+  }
+
+  .shop-detail {
+    flex-direction: column;
+  }
+
+  .shop-meta {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .spec-table div {
+    grid-template-columns: 92px 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb,
+  .side-product {
+    transition: none;
   }
 }
 </style>

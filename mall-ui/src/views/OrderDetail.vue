@@ -41,7 +41,13 @@
               >
             </div>
             <div v-for="item in order.items" :key="item.id" class="item-row">
-              <img :src="item.productImage" alt="" @click="goProduct(item.productId)" />
+              <img
+                :src="item.productImage || '/images/product-placeholder.svg'"
+                alt=""
+                loading="lazy"
+                @error="applyImageFallback"
+                @click="goProduct(item.productId)"
+              />
               <div class="item-info">
                 <p @click="goProduct(item.productId)">{{ item.productName }}</p>
                 <span>单价 ¥{{ money(item.price) }} × {{ item.quantity }}</span>
@@ -162,6 +168,13 @@ const statusHint = computed(() => {
 
 function money(value) {
   return Number(value || 0).toFixed(2);
+}
+
+function applyImageFallback(event) {
+  const image = event.target;
+  const fallback = "/images/product-placeholder.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
 }
 
 async function load() {

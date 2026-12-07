@@ -100,7 +100,7 @@
         </el-form-item>
 
         <div class="image-picker">
-          <img :src="form.mainImage || '/images/logo.svg'" alt="主图预览" />
+          <img :src="form.mainImage || '/images/product-placeholder.svg'" alt="主图预览" />
           <div>
             <p>主图预览</p>
             <span>可从下方示例图中选择，也可以填写自己的图床地址</span>
@@ -129,7 +129,7 @@
         </el-form-item>
 
         <div class="form-foot">
-          <el-button @click="$router.back()">取消</el-button>
+          <el-button @click="router.push('/merchant/products')">取消</el-button>
           <el-button type="primary" :loading="saving" @click="submit">
             {{ isEdit ? "保存修改" : "提交审核" }}
           </el-button>
@@ -258,7 +258,7 @@ onMounted(load);
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
   column-gap: 28px;
 }
 
@@ -316,6 +316,10 @@ onMounted(load);
 }
 
 @media (max-width: 760px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .image-picker {
     padding-left: 0;
   }

@@ -30,6 +30,8 @@ spring:
       min-idle: 5
       max-active: 50
       max-wait: 5000
+      validation-query: SELECT 1
+      test-while-idle: true
   sql:
     init:
       mode: always

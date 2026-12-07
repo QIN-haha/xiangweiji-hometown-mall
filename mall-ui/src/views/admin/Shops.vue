@@ -22,7 +22,7 @@
         <el-table-column label="店铺" min-width="260">
           <template #default="{ row }">
             <div class="shop-cell">
-              <img :src="row.logo || '/images/logo.svg'" alt="" />
+              <img :src="row.logo || '/images/products/shop.jpg'" alt="" />
               <div>
                 <p>{{ row.name }}</p>
                 <span>{{ row.province }}{{ row.city }} · {{ row.contactName }}</span>

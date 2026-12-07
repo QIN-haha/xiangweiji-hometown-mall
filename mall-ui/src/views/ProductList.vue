@@ -10,15 +10,26 @@
       <aside class="side">
         <h3>商品分类</h3>
         <ul class="cat-list">
-          <li :class="{ active: !query.categoryId }" @click="selectCategory(null)">全部分类</li>
-          <li
-            v-for="cat in categories"
-            :key="cat.id"
-            :class="{ active: String(query.categoryId) === String(cat.id) }"
-            @click="selectCategory(cat.id)"
-          >
-            {{ cat.name }}
-            <span v-if="cat.children && cat.children.length">{{ cat.children.length }}</span>
+          <li>
+            <button
+              type="button"
+              :class="['cat-btn', { active: !query.categoryId }]"
+              @click="selectCategory(null)"
+            >
+              <span>全部分类</span>
+            </button>
+          </li>
+          <li v-for="cat in categories" :key="cat.id">
+            <button
+              type="button"
+              :class="['cat-btn', { active: String(query.categoryId) === String(cat.id) }]"
+              @click="selectCategory(cat.id)"
+            >
+              <span>{{ cat.name }}</span>
+              <span v-if="cat.children && cat.children.length" class="cat-count">{{
+                cat.children.length
+              }}</span>
+            </button>
           </li>
         </ul>
         <div class="side-tip">
@@ -45,10 +56,23 @@
         </div>
 
         <div v-loading="loading" class="grid-wrap">
+          <el-alert
+            v-if="loadError"
+            :title="loadError"
+            type="error"
+            :closable="false"
+            show-icon
+            class="list-alert"
+          >
+            <el-button link type="primary" @click="load">重新加载</el-button>
+          </el-alert>
           <div v-if="products.length" class="grid">
             <ProductCard v-for="item in products" :key="item.id" :product="item" />
           </div>
-          <el-empty v-else-if="!loading" description="没有找到符合条件的商品，换个关键词试试" />
+          <el-empty
+            v-else-if="!loading && !loadError"
+            description="没有找到符合条件的商品，换个关键词试试"
+          />
         </div>
 
         <div class="pager" v-if="total > pageSize">
@@ -79,7 +103,9 @@ const categories = ref([]);
 const products = ref([]);
 const total = ref(0);
 const loading = ref(false);
+const loadError = ref("");
 const pageSize = 12;
+let listRequestId = 0;
 
 const sorts = [
   { label: "综合排序", value: "default" },
@@ -113,7 +139,11 @@ function syncFromRoute() {
 }
 
 async function load() {
+  const requestId = ++listRequestId;
   loading.value = true;
+  loadError.value = "";
+  products.value = [];
+  total.value = 0;
   try {
     const res = await productApi.page({
       keyword: query.keyword || undefined,
@@ -123,10 +153,18 @@ async function load() {
       pageNum: pageNum.value,
       pageSize,
     });
+    if (requestId !== listRequestId) return;
     products.value = res.data.records || [];
     total.value = res.data.total || 0;
+  } catch (error) {
+    if (requestId !== listRequestId) return;
+    products.value = [];
+    total.value = 0;
+    loadError.value = error.message || "商品列表加载失败，请稍后重试";
   } finally {
-    loading.value = false;
+    if (requestId === listRequestId) {
+      loading.value = false;
+    }
   }
 }
 
@@ -151,8 +189,12 @@ function changePage(page) {
 }
 
 onMounted(async () => {
-  const catRes = await productApi.categories();
-  categories.value = catRes.data || [];
+  try {
+    const catRes = await productApi.categories();
+    categories.value = catRes.data || [];
+  } catch (error) {
+    categories.value = [];
+  }
   syncFromRoute();
   load();
 });
@@ -217,28 +259,40 @@ watch(
   gap: 2px;
 }
 
-.cat-list li {
+.cat-btn {
   display: flex;
+  width: 100%;
   justify-content: space-between;
+  align-items: center;
   padding: 9px 12px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
+  font: inherit;
   font-size: 13.5px;
   color: var(--ink-soft);
+  text-align: left;
   cursor: pointer;
 }
 
-.cat-list li:hover {
+.cat-btn:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
 
-.cat-list li.active {
+.cat-btn.active {
   background: rgba(124, 45, 42, 0.08);
   color: var(--wine);
   font-weight: 600;
 }
 
-.cat-list li span {
+.cat-btn:focus-visible,
+.sort-btn:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+
+.cat-count {
   font-size: 11px;
   color: #b5ac9d;
 }
@@ -303,6 +357,10 @@ watch(
   min-height: 320px;
 }
 
+.list-alert {
+  margin-bottom: 16px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -328,6 +386,57 @@ watch(
   }
   .grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .side {
+    padding: 14px;
+  }
+
+  .cat-list {
+    gap: 6px;
+  }
+
+  .cat-list li {
+    flex: 0 0 auto;
+  }
+
+  .cat-btn {
+    width: auto;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .side-tip {
+    display: none;
+  }
+
+  .toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sort-group {
+    gap: 2px;
+  }
+
+  .sort-btn {
+    padding: 7px 10px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-btn {
+    transition: none;
   }
 }
 </style>

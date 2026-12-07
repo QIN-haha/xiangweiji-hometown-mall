@@ -32,7 +32,7 @@ INSERT INTO shop (id, user_id, name, logo, description, province, city, address,
 INSERT INTO shop (id, user_id, name, logo, description, province, city, address, contact_name, contact_phone, license_no, status, rating, sales_count, create_time, update_time) VALUES
 (6, 10, '怀川山药人家', '/images/products/yam.jpg', '温县垆土地铁棍山药，合作社现挖现发，粉糯拉丝。', '河南省', '焦作市', '温县番田镇山药种植基地', '孙怀山', '13800000010', '91410825MA3X0006', 1, 4.8, 1560, '2026-11-08 10:00:00', '2026-11-08 10:00:00');
 
-INSERT INTO category (id, parent_id, name, icon, sort, status, create_time, update_time) VALUES (1, 0, '粮油米面', 'Grain', 1, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
+INSERT INTO category (id, parent_id, name, icon, sort, status, create_time, update_time) VALUES (1, 0, '粮油米面', 'Food', 1, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 INSERT INTO category (id, parent_id, name, icon, sort, status, create_time, update_time) VALUES (2, 0, '茶叶饮品', 'Coffee', 2, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 INSERT INTO category (id, parent_id, name, icon, sort, status, create_time, update_time) VALUES (3, 0, '传统糕点', 'IceCream', 3, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 INSERT INTO category (id, parent_id, name, icon, sort, status, create_time, update_time) VALUES (4, 0, '肉禽熟食', 'Dish', 4, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
@@ -188,3 +188,20 @@ INSERT INTO audit_record (id, target_type, target_id, target_name, auditor_id, a
 (2, 'SHOP', 2, '太行山珍馆', 1, '平台管理员', 1, '合作社证明齐全，准予入驻', '2026-11-04 15:00:00', '2026-11-04 15:00:00');
 INSERT INTO audit_record (id, target_type, target_id, target_name, auditor_id, auditor_name, result, remark, create_time, update_time) VALUES
 (3, 'PRODUCT', 4, '信阳毛尖明前茶', 1, '平台管理员', 1, '产地证明与检测报告已核验', '2026-11-12 10:00:00', '2026-11-12 10:00:00');
+
+-- 种子数据使用固定主键，H2 不会自动推进自增序列，需要显式对齐。
+-- MySQL 环境不会执行本文件（application-mysql.yml 中初始化为 never）。
+ALTER TABLE sys_user ALTER COLUMN id RESTART WITH 11;
+ALTER TABLE shop ALTER COLUMN id RESTART WITH 7;
+ALTER TABLE category ALTER COLUMN id RESTART WITH 13;
+ALTER TABLE product ALTER COLUMN id RESTART WITH 26;
+ALTER TABLE cart_item ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE orders ALTER COLUMN id RESTART WITH 9;
+ALTER TABLE order_item ALTER COLUMN id RESTART WITH 12;
+ALTER TABLE payment_record ALTER COLUMN id RESTART WITH 7;
+ALTER TABLE address ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE review ALTER COLUMN id RESTART WITH 11;
+ALTER TABLE favorite ALTER COLUMN id RESTART WITH 5;
+ALTER TABLE logistics ALTER COLUMN id RESTART WITH 6;
+ALTER TABLE audit_record ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE banner ALTER COLUMN id RESTART WITH 4;

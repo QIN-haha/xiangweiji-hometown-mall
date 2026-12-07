@@ -1,10 +1,26 @@
 <template>
-  <div>
+  <div v-loading="loading">
+    <el-alert
+      v-if="loadError"
+      :title="loadError"
+      type="warning"
+      :closable="false"
+      show-icon
+      class="home-alert"
+    >
+      <el-button link type="primary" @click="load">重新加载</el-button>
+    </el-alert>
+
     <section class="hero">
       <el-carousel height="430px" :interval="6000" indicator-position="none" arrow="always">
         <el-carousel-item v-for="banner in banners" :key="banner.id">
           <div class="slide">
-            <img :src="banner.image" :alt="banner.title" class="slide-img" />
+            <img
+              :src="banner.image || '/images/products/hero.jpg'"
+              :alt="banner.title"
+              class="slide-img"
+              @error="applyBannerFallback"
+            />
             <div class="slide-mask"></div>
             <div class="slide-copy">
               <span class="eyebrow">中原风物 · 原产地直供</span>
@@ -38,7 +54,7 @@
           class="cat-pill"
         >
           <span class="cat-icon"
-            ><el-icon :size="19"><component :is="cat.icon || 'Goods'" /></el-icon
+            ><el-icon :size="19"><component :is="categoryIcon(cat)" /></el-icon
           ></span>
           <span class="cat-name">{{ cat.name }}</span>
         </router-link>
@@ -59,7 +75,7 @@
 
       <section class="story-block">
         <div class="story-left">
-          <img src="/images/products/field.jpg" alt="田间" />
+          <img src="/images/products/field.jpg" alt="田间" @error="applyStoryFallback" />
           <div class="story-copy">
             <span class="eyebrow-light">一亩田 · 一张餐桌</span>
             <h2>合作社直连，<br />让好东西卖出好价钱</h2>
@@ -82,7 +98,7 @@
             :to="'/shop/' + shop.id"
             class="shop-row"
           >
-            <img :src="shop.logo" alt="" />
+            <img :src="shop.logo || '/images/products/shop.jpg'" alt="" @error="applyShopFallback" />
             <div class="shop-row-main">
               <div class="shop-row-top">
                 <strong>{{ shop.name }}</strong>
@@ -124,6 +140,27 @@ const categories = ref([]);
 const hotProducts = ref([]);
 const newProducts = ref([]);
 const shops = ref([]);
+const loading = ref(false);
+const loadError = ref("");
+
+const categoryIcons = {
+  粮油米面: "Food",
+  茶叶饮品: "Coffee",
+  传统糕点: "IceCream",
+  肉禽熟食: "Dish",
+  山珍干货: "Sunny",
+  时令果蔬: "Apple",
+  调味酱料: "Bowl",
+  手工艺品: "Brush",
+  非遗文创: "MagicStick",
+  养生滋补: "FirstAidKit",
+  酒水饮料: "Goblet",
+  地方小吃: "Food",
+};
+
+function categoryIcon(category) {
+  return categoryIcons[category.name] || category.icon || "Goods";
+}
 
 const trustItems = [
   { icon: "Location", title: "产地可溯", desc: "标注县域与发货仓" },
@@ -133,18 +170,45 @@ const trustItems = [
 ];
 
 async function load() {
-  const [bannerRes, catRes, hotRes, newRes, shopRes] = await Promise.all([
+  loading.value = true;
+  const results = await Promise.allSettled([
     productApi.banners(),
     productApi.categories(),
     productApi.hot(8),
     productApi.newList(4),
     productApi.shops(4),
   ]);
-  banners.value = bannerRes.data || [];
-  categories.value = (catRes.data || []).slice(0, 8);
-  hotProducts.value = hotRes.data || [];
-  newProducts.value = newRes.data || [];
-  shops.value = shopRes.data || [];
+  const [bannerRes, catRes, hotRes, newRes, shopRes] = results;
+  if (bannerRes.status === "fulfilled") banners.value = bannerRes.value.data || [];
+  if (catRes.status === "fulfilled") categories.value = (catRes.value.data || []).slice(0, 8);
+  if (hotRes.status === "fulfilled") hotProducts.value = hotRes.value.data || [];
+  if (newRes.status === "fulfilled") newProducts.value = newRes.value.data || [];
+  if (shopRes.status === "fulfilled") shops.value = shopRes.value.data || [];
+  loadError.value = results.some((result) => result.status === "rejected")
+    ? "部分首页内容加载失败，可点击重新加载"
+    : "";
+  loading.value = false;
+}
+
+function applyBannerFallback(event) {
+  const image = event.target;
+  const fallback = "/images/products/hero.jpg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
+
+function applyStoryFallback(event) {
+  const image = event.target;
+  const fallback = "/images/product-placeholder.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
+
+function applyShopFallback(event) {
+  const image = event.target;
+  const fallback = "/images/products/shop.jpg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
 }
 
 onMounted(load);
@@ -155,6 +219,11 @@ onMounted(load);
   max-width: 1220px;
   margin: 26px auto 0;
   padding: 0 24px;
+}
+
+.home-alert {
+  max-width: 1172px;
+  margin: 16px auto 0;
 }
 
 .hero :deep(.el-carousel) {
@@ -321,6 +390,7 @@ onMounted(load);
   grid-template-columns: 1.15fr 1fr;
   gap: 28px;
   margin-bottom: 54px;
+  min-width: 0;
 }
 
 .story-left {
@@ -328,6 +398,8 @@ onMounted(load);
   border-radius: 20px;
   overflow: hidden;
   min-height: 420px;
+  min-width: 0;
+  width: 100%;
   box-shadow: var(--shadow-soft);
 }
 
@@ -395,6 +467,8 @@ onMounted(load);
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 24px 24px 12px;
+  min-width: 0;
+  width: 100%;
   box-shadow: var(--shadow-soft);
 }
 
@@ -468,6 +542,7 @@ onMounted(load);
   }
   .story-block {
     grid-template-columns: 1fr;
+    gap: 18px;
   }
   .trust {
     grid-template-columns: repeat(2, 1fr);
@@ -478,6 +553,77 @@ onMounted(load);
   }
   .slide-copy h1 {
     font-size: 30px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero {
+    margin-top: 14px;
+    padding: 0 14px;
+  }
+
+  .hero :deep(.el-carousel__container) {
+    height: 340px !important;
+  }
+
+  .slide {
+    height: 340px;
+  }
+
+  .slide-copy {
+    left: 20px;
+    right: 20px;
+  }
+
+  .slide-copy h1 {
+    font-size: 25px;
+  }
+
+  .slide-copy p {
+    font-size: 13px;
+  }
+
+  .trust {
+    grid-template-columns: 1fr;
+    margin-top: 16px;
+    padding: 14px 16px;
+  }
+
+  .cat-section {
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+
+  .cat-pill {
+    padding: 8px 14px 8px 8px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .story-copy {
+    padding: 28px 22px;
+  }
+
+  .story-copy h2 {
+    font-size: 24px;
+  }
+
+  .shop-row-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-pill {
+    transition: none;
+  }
+
+  .cat-pill:hover {
+    transform: none;
   }
 }
 </style>

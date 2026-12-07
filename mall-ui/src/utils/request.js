@@ -6,6 +6,18 @@ const request = axios.create({
   timeout: 15000,
 });
 
+function handleUnauthorized(message) {
+  localStorage.removeItem("mall_token");
+  localStorage.removeItem("mall_user");
+  ElMessage.warning(message || "登录已过期，请重新登录");
+
+  const redirect = location.hash.replace(/^#/, "") || "/";
+  if (redirect.indexOf("/login") === 0) {
+    return;
+  }
+  window.dispatchEvent(new CustomEvent("mall:unauthorized", { detail: { redirect } }));
+}
+
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem("mall_token");
   if (token) {
@@ -22,12 +34,7 @@ request.interceptors.response.use(
         return body;
       }
       if (body.code === 401) {
-        localStorage.removeItem("mall_token");
-        localStorage.removeItem("mall_user");
-        ElMessage.warning(body.msg || "请先登录");
-        if (location.hash.indexOf("/login") === -1) {
-          location.hash = "#/login";
-        }
+        handleUnauthorized(body.msg);
         return Promise.reject(new Error(body.msg));
       }
       ElMessage.error(body.msg || "操作失败");
@@ -36,6 +43,10 @@ request.interceptors.response.use(
     return body;
   },
   (error) => {
+    if (error.response && error.response.status === 401) {
+      handleUnauthorized(error.response.data && error.response.data.msg);
+      return Promise.reject(error);
+    }
     const msg = error.response && error.response.data && error.response.data.msg;
     ElMessage.error(msg || "网络异常，请稍后重试");
     return Promise.reject(error);

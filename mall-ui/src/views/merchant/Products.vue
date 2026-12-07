@@ -24,7 +24,7 @@
         <el-table-column label="商品" min-width="280">
           <template #default="{ row }">
             <div class="product-cell">
-              <img :src="row.mainImage || '/images/logo.svg'" alt="" />
+              <img :src="row.mainImage || '/images/product-placeholder.svg'" alt="" />
               <div>
                 <p>{{ row.name }}</p>
                 <span>{{ row.origin || "产地待补充" }} · {{ row.spec || row.unit }}</span>

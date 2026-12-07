@@ -9,6 +9,17 @@
     </div>
 
     <div v-loading="loading">
+      <el-alert
+        v-if="loadError"
+        :title="loadError"
+        type="error"
+        :closable="false"
+        show-icon
+        class="load-alert"
+      >
+        <el-button link type="primary" @click="load">重新加载</el-button>
+      </el-alert>
+
       <div v-if="groups.length" class="cart-body">
         <div class="cart-main">
           <div v-for="group in groups" :key="group.shopId" class="shop-group card">
@@ -23,27 +34,45 @@
             </div>
             <div v-for="item in group.items" :key="item.id" class="cart-row">
               <el-checkbox
+                class="row-check"
                 :model-value="item.checked === 1"
+                :disabled="isUnavailable(item)"
                 @change="(val) => toggleChecked(item, val)"
               />
-              <img :src="item.mainImage" alt="" class="row-img" @click="goDetail(item)" />
+              <img
+                :src="item.mainImage || fallbackImage"
+                alt=""
+                class="row-img"
+                loading="lazy"
+                @error="applyImageFallback"
+                @click="goDetail(item)"
+              />
               <div class="row-info">
                 <p class="row-name" @click="goDetail(item)">{{ item.productName }}</p>
                 <div class="row-meta">
                   <span class="tag-origin">{{ item.origin }}</span>
                   <span>{{ item.unit }}</span>
+                  <span v-if="item.status !== 1" class="row-warning">商品已下架</span>
+                  <span v-else-if="item.stock < item.quantity" class="row-warning"
+                    >库存仅剩 {{ item.stock }} 件</span
+                  >
                 </div>
               </div>
               <div class="row-price">¥{{ money(item.price) }}</div>
               <el-input-number
+                :key="item.id + '-' + item.quantity"
+                class="row-qty"
                 :model-value="item.quantity"
                 :min="1"
-                :max="item.stock || 99"
+                :max="Math.max(1, Math.min(item.stock || 0, 20))"
+                :disabled="isUnavailable(item)"
                 size="small"
                 @change="(val) => changeQuantity(item, val)"
               />
               <div class="row-subtotal">¥{{ money(item.subtotal) }}</div>
-              <el-button link type="danger" @click="removeItem(item)">移除</el-button>
+              <el-button class="row-remove" link type="danger" @click="removeItem(item)"
+                >移除</el-button
+              >
             </div>
           </div>
         </div>
@@ -70,16 +99,19 @@
             type="primary"
             size="large"
             class="checkout-btn"
-            :disabled="!cartStore.checkedItems.length"
+            :disabled="!cartStore.checkedItems.length || hasUnavailableChecked"
             @click="checkout"
           >
             去结算
           </el-button>
-          <p class="sum-note">结算页可修改收货地址与订单备注</p>
+          <p v-if="hasUnavailableChecked" class="sum-warning">
+            已选商品中有下架或缺货商品，请先移除或调整数量
+          </p>
+          <p v-else class="sum-note">结算页可修改收货地址与订单备注</p>
         </aside>
       </div>
 
-      <el-empty v-else-if="!loading" description="购物车还是空的，去逛逛家乡好物吧">
+      <el-empty v-else-if="!loading && !loadError" description="购物车还是空的，去逛逛家乡好物吧">
         <router-link to="/products"><el-button type="primary">去挑选商品</el-button></router-link>
       </el-empty>
     </div>
@@ -97,6 +129,8 @@ import { useCartStore } from "../store/cart";
 const router = useRouter();
 const cartStore = useCartStore();
 const loading = ref(false);
+const loadError = ref("");
+const fallbackImage = "/images/product-placeholder.svg";
 
 const groups = computed(() => {
   const map = new Map();
@@ -111,38 +145,70 @@ const groups = computed(() => {
   return Array.from(map.values());
 });
 
-const freightText = computed(() =>
-  cartStore.checkedTotal >= 99 || cartStore.checkedTotal === 0 ? "¥0.00" : "¥8.00"
+const selectedGroups = computed(() => groups.value.filter((group) => group.amount > 0));
+const freight = computed(() =>
+  selectedGroups.value.reduce((sum, group) => sum + (group.amount >= 99 ? 0 : 8), 0)
 );
-const payTotal = computed(() =>
-  cartStore.checkedTotal >= 99 ? cartStore.checkedTotal : cartStore.checkedTotal + 8
+const freightText = computed(() => {
+  if (!selectedGroups.value.length || freight.value === 0) return "¥0.00";
+  const chargedShops = selectedGroups.value.filter((group) => group.amount < 99).length;
+  return "¥" + money(freight.value) + (chargedShops > 1 ? `（${chargedShops} 家店铺）` : "");
+});
+const payTotal = computed(() => cartStore.checkedTotal + freight.value);
+const hasUnavailableChecked = computed(() =>
+  cartStore.checkedItems.some(
+    (item) => item.status !== 1 || Number(item.stock || 0) < Number(item.quantity || 0)
+  )
 );
 
 function money(value) {
   return Number(value || 0).toFixed(2);
 }
 
+function isUnavailable(item) {
+  return item.status !== 1 || Number(item.stock || 0) <= 0;
+}
+
+function applyImageFallback(event) {
+  const image = event.target;
+  if (image.getAttribute("src") === fallbackImage) return;
+  image.src = fallbackImage;
+}
+
 async function load() {
   loading.value = true;
+  loadError.value = "";
   try {
     await cartStore.load();
+  } catch (error) {
+    loadError.value = error.message || "购物车加载失败，请稍后重试";
   } finally {
     loading.value = false;
   }
 }
 
 async function toggleChecked(item, val) {
-  await cartApi.update(item.id, { checked: val ? 1 : 0 });
-  item.checked = val ? 1 : 0;
-  recalc();
+  const previous = item.checked;
+  try {
+    await cartApi.update(item.id, { checked: val ? 1 : 0 });
+    item.checked = val ? 1 : 0;
+    recalc();
+  } catch (error) {
+    item.checked = previous;
+    recalc();
+  }
 }
 
 async function changeQuantity(item, quantity) {
-  if (!quantity) return;
-  await cartApi.update(item.id, { quantity });
-  item.quantity = quantity;
-  item.subtotal = Number(item.price) * quantity;
-  recalc();
+  if (!quantity || quantity === item.quantity) return;
+  try {
+    await cartApi.update(item.id, { quantity });
+    item.quantity = quantity;
+    item.subtotal = Number(item.price) * quantity;
+    recalc();
+  } catch (error) {
+    await load();
+  }
 }
 
 function recalc() {
@@ -150,9 +216,13 @@ function recalc() {
 }
 
 async function removeItem(item) {
-  await cartApi.remove(item.id);
-  ElMessage.success("已移除");
-  cartStore.load();
+  try {
+    await cartApi.remove(item.id);
+    ElMessage.success("已移除");
+    await cartStore.load();
+  } catch (error) {
+    // 请求层已提示错误，保留当前购物车内容。
+  }
 }
 
 function goDetail(item) {
@@ -209,7 +279,8 @@ onMounted(load);
 }
 
 .cart-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 24px 82px minmax(0, 1fr) 84px 118px 92px 44px;
   align-items: center;
   gap: 16px;
   padding: 16px 20px;
@@ -252,13 +323,11 @@ onMounted(load);
 }
 
 .row-price {
-  width: 90px;
   font-size: 13.5px;
   color: var(--ink-soft);
 }
 
 .row-subtotal {
-  width: 100px;
   text-align: right;
   font-family: var(--serif);
   font-size: 16px;
@@ -318,6 +387,22 @@ onMounted(load);
   margin: 10px 0 0;
 }
 
+.load-alert {
+  margin-bottom: 16px;
+}
+
+.row-warning {
+  color: var(--wine);
+  font-weight: 500;
+}
+
+.sum-warning {
+  font-size: 11.5px;
+  color: var(--wine);
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+
 @media (max-width: 1080px) {
   .cart-body {
     grid-template-columns: 1fr;
@@ -325,6 +410,85 @@ onMounted(load);
   .row-price,
   .row-img {
     display: none;
+  }
+  .cart-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .shop-group {
+    margin-bottom: 14px;
+  }
+
+  .group-head {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+
+  .freight-tip {
+    width: 100%;
+    margin-left: 26px;
+  }
+
+  .cart-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check info remove"
+      "check qty subtotal";
+    gap: 10px 12px;
+    padding: 14px;
+  }
+
+  .row-check {
+    grid-area: check;
+    align-self: start;
+  }
+
+  .row-info {
+    grid-area: info;
+  }
+
+  .row-qty {
+    grid-area: qty;
+    width: 118px;
+  }
+
+  .row-subtotal {
+    grid-area: subtotal;
+  }
+
+  .row-remove {
+    grid-area: remove;
+    justify-self: end;
+    align-self: start;
+  }
+
+  .row-name {
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-width: 390px) {
+  .cart-row {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 10px;
+  }
+
+  .row-qty {
+    width: 104px;
+  }
+
+  .row-subtotal {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-img,
+  .cart-summary {
+    transition: none;
   }
 }
 </style>

@@ -13,7 +13,7 @@ public interface ProductMapper extends BaseMapper<Product> {
      * 下单扣减库存，stock >= qty 作为条件，避免并发超卖。
      */
     @Update("UPDATE product SET stock = stock - #{qty}, sales = sales + #{qty}, "
-            + "update_time = CURRENT_TIMESTAMP WHERE id = #{id} AND stock >= #{qty}")
+            + "update_time = CURRENT_TIMESTAMP WHERE id = #{id} AND status = 1 AND stock >= #{qty}")
     int deductStock(@Param("id") Long id, @Param("qty") int qty);
 
     @Update("UPDATE product SET stock = stock + #{qty}, sales = CASE WHEN sales >= #{qty} "

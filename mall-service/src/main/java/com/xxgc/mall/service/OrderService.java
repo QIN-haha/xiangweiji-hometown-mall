@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
 @Service
 public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
 
+    private static final int MAX_PURCHASE_PER_ORDER = 20;
+
     @Resource
     private OrderItemMapper orderItemMapper;
 
@@ -79,13 +81,17 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         Map<Long, Product> products = new HashMap<>();
         for (OrderCreateDTO.Item item : items) {
             Product p = productMapper.selectById(item.getProductId());
-            if (p == null || p.getStatus() != 1) {
+            if (p == null || p.getStatus() == null || p.getStatus() != 1) {
                 throw new BizException(ResultCode.PRODUCT_OFF_SALE);
             }
             if (item.getQuantity() == null || item.getQuantity() < 1) {
                 throw new BizException("商品数量不正确");
             }
-            if (p.getStock() < item.getQuantity()) {
+            if (item.getQuantity() > MAX_PURCHASE_PER_ORDER) {
+                throw new BizException(ResultCode.PURCHASE_LIMIT);
+            }
+            int stock = p.getStock() == null ? 0 : p.getStock();
+            if (stock < item.getQuantity()) {
                 throw new BizException(p.getName() + " 库存不足");
             }
             products.put(p.getId(), p);

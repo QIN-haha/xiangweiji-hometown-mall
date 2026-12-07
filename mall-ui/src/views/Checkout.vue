@@ -5,12 +5,35 @@
         <h2>确认订单</h2>
         <div class="sub">核对收货信息与商品清单，提交后生成待付款订单</div>
       </div>
-      <el-steps :active="1" simple class="steps">
-        <el-step title="购物车" />
-        <el-step title="确认订单" />
-        <el-step title="支付完成" />
-      </el-steps>
+      <div class="checkout-steps" aria-label="结算进度">
+        <div class="checkout-step is-done">
+          <span class="step-dot"><el-icon><Check /></el-icon></span>
+          <span>购物车</span>
+        </div>
+        <span class="step-line is-done"></span>
+        <div class="checkout-step is-current" aria-current="step">
+          <span class="step-dot">2</span>
+          <span>确认订单</span>
+        </div>
+        <span class="step-line"></span>
+        <div class="checkout-step">
+          <span class="step-dot">3</span>
+          <span>支付完成</span>
+        </div>
+      </div>
     </div>
+
+    <el-alert
+      v-if="loadError"
+      :title="loadError"
+      type="error"
+      :closable="false"
+      show-icon
+      class="load-alert"
+    >
+      <el-button link type="primary" @click="load">重新加载</el-button>
+      <el-button link type="primary" @click="router.push('/cart')">返回购物车</el-button>
+    </el-alert>
 
     <div class="checkout-body">
       <div class="checkout-main">
@@ -26,7 +49,12 @@
               v-for="addr in addresses"
               :key="addr.id"
               :class="['address-card', { active: selectedAddress === addr.id }]"
+              role="button"
+              tabindex="0"
+              :aria-pressed="selectedAddress === addr.id"
               @click="selectedAddress = addr.id"
+              @keydown.enter="selectedAddress = addr.id"
+              @keydown.space.prevent="selectedAddress = addr.id"
             >
               <div class="addr-top">
                 <strong>{{ addr.receiverName }}</strong>
@@ -44,14 +72,19 @@
         <section class="card block">
           <div class="block-head">
             <h3>商品清单</h3>
-            <span class="muted">按店铺拆单，运费满 99 元免</span>
+            <span class="muted">按店铺拆单，同一店铺满 99 元免运费</span>
           </div>
           <div v-for="group in groups" :key="group.shopId" class="order-group">
             <div class="group-title">
               <el-icon><Shop /></el-icon> {{ group.shopName }}
             </div>
             <div v-for="item in group.items" :key="item.productId" class="item-row">
-              <img :src="item.mainImage" alt="" />
+              <img
+                :src="item.mainImage || '/images/product-placeholder.svg'"
+                alt=""
+                loading="lazy"
+                @error="applyImageFallback"
+              />
               <div class="item-info">
                 <p>{{ item.name }}</p>
                 <span>{{ item.origin }} · {{ item.spec }}</span>
@@ -103,6 +136,7 @@
           size="large"
           class="submit-btn"
           :loading="submitting"
+          :disabled="!items.length || Boolean(loadError)"
           @click="submit"
         >
           提交订单
@@ -150,7 +184,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus, Shop } from "@element-plus/icons-vue";
+import { Check, Plus, Shop } from "@element-plus/icons-vue";
 import { addressApi, cartApi, orderApi, productApi } from "../api";
 import { useCartStore } from "../store/cart";
 
@@ -160,6 +194,7 @@ const cartStore = useCartStore();
 
 const loading = ref(false);
 const submitting = ref(false);
+const loadError = ref("");
 const addresses = ref([]);
 const selectedAddress = ref(null);
 const items = ref([]);
@@ -204,8 +239,22 @@ function money(value) {
   return Number(value || 0).toFixed(2);
 }
 
+function applyImageFallback(event) {
+  const image = event.target;
+  const fallback = "/images/product-placeholder.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
+
 async function load() {
   loading.value = true;
+  loadError.value = "";
+  if (!isCartMode.value && !route.query.productId) {
+    items.value = [];
+    loadError.value = "结算商品信息已失效，请返回购物车或商品详情重新选择";
+    loading.value = false;
+    return;
+  }
   try {
     const addressRes = await addressApi.list();
     addresses.value = addressRes.data || [];
@@ -214,9 +263,17 @@ async function load() {
 
     if (isCartMode.value) {
       const cartRes = await cartApi.list();
-      items.value = (cartRes.data || [])
-        .filter((item) => item.checked === 1)
-        .map((item) => ({
+      const checkedItems = (cartRes.data || []).filter((item) => item.checked === 1);
+      const unavailable = checkedItems.some(
+        (item) =>
+          item.status !== 1 || Number(item.stock || 0) < Number(item.quantity || 0)
+      );
+      if (unavailable) {
+        items.value = [];
+        loadError.value = "已选商品中有下架或缺货商品，请返回购物车调整";
+        return;
+      }
+      items.value = checkedItems.map((item) => ({
           productId: item.productId,
           name: item.productName,
           mainImage: item.mainImage,
@@ -230,13 +287,19 @@ async function load() {
     } else {
       const productRes = await productApi.detail(route.query.productId);
       const product = productRes.data;
+      const quantity = Number(route.query.quantity || 1);
+      if (quantity < 1 || quantity > Math.min(Number(product.stock || 0), 20)) {
+        items.value = [];
+        loadError.value = "购买数量超出库存或每单限购数量，请返回商品页调整";
+        return;
+      }
       items.value = [
         {
           productId: product.id,
           name: product.name,
           mainImage: product.mainImage,
           price: product.price,
-          quantity: Number(route.query.quantity || 1),
+          quantity,
           shopId: product.shopId,
           shopName: product.shopName,
           origin: product.origin,
@@ -244,6 +307,9 @@ async function load() {
         },
       ];
     }
+  } catch (error) {
+    items.value = [];
+    loadError.value = error.message || "结算信息加载失败，请稍后重试";
   } finally {
     loading.value = false;
   }
@@ -307,9 +373,64 @@ onMounted(load);
 </script>
 
 <style scoped>
-.steps {
-  width: 380px;
-  background: transparent;
+.checkout-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.82);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.checkout-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  background: #fffdf8;
+}
+
+.checkout-step.is-done,
+.checkout-step.is-current {
+  color: var(--wine);
+  font-weight: 600;
+}
+
+.checkout-step.is-done .step-dot {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.checkout-step.is-current .step-dot {
+  border-color: var(--wine);
+  background: var(--wine);
+  color: #fff;
+}
+
+.step-line {
+  width: 28px;
+  height: 1px;
+  background: var(--line);
+}
+
+.step-line.is-done {
+  background: var(--green);
 }
 
 .checkout-body {
@@ -317,6 +438,10 @@ onMounted(load);
   grid-template-columns: 1fr 296px;
   gap: 24px;
   align-items: start;
+}
+
+.load-alert {
+  margin-bottom: 18px;
 }
 
 .block {
@@ -352,6 +477,11 @@ onMounted(load);
 
 .address-card:hover {
   border-color: rgba(124, 45, 42, 0.35);
+}
+
+.address-card:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
 }
 
 .address-card.active {
@@ -521,8 +651,52 @@ onMounted(load);
   .address-list {
     grid-template-columns: 1fr;
   }
-  .steps {
+  .checkout-steps {
     display: none;
+  }
+  .summary {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .block {
+    padding: 16px 14px;
+  }
+
+  .block-head {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .item-row {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 12px;
+  }
+
+  .item-row img {
+    width: 56px;
+    height: 56px;
+  }
+
+  .item-info {
+    flex: 1 1 calc(100% - 68px);
+  }
+
+  .item-qty {
+    width: auto;
+    margin-left: 68px;
+  }
+
+  .group-foot {
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 12px;
+  }
+
+  .region-row {
+    flex-direction: column;
   }
 }
 </style>

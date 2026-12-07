@@ -10,7 +10,7 @@
       </div>
 
       <div class="side-role">
-        <img :src="avatar" alt="" />
+        <img :src="avatar" alt="" @error="applyAvatarFallback" />
         <div>
           <p>{{ userStore.displayName }}</p>
           <span>{{ isAdminConsole ? "平台管理员" : "入驻商家" }}</span>
@@ -53,6 +53,7 @@
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import dayjs from "dayjs";
+import "dayjs/locale/zh-cn";
 import { useUserStore } from "../store/user";
 
 const route = useRoute();
@@ -80,7 +81,14 @@ const adminMenus = [
 ];
 
 const menus = computed(() => (isAdminConsole.value ? adminMenus : merchantMenus));
-const pageTitle = computed(() => route.meta.title || "工作台");
+const pageTitle = computed(() => {
+  if (route.path.startsWith("/merchant/products/edit")) {
+    return route.params.id ? "编辑商品" : "发布商品";
+  }
+  return route.meta.title || "工作台";
+});
+
+dayjs.locale("zh-cn");
 const today = dayjs().format("YYYY年M月D日 dddd");
 
 const pageHint = computed(() =>
@@ -93,6 +101,13 @@ const avatar = computed(() => {
   const profile = userStore.profile;
   return profile && profile.avatar ? profile.avatar : "/images/avatar/default.svg";
 });
+
+function applyAvatarFallback(event) {
+  const image = event.target;
+  const fallback = "/images/avatar/default.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
 
 function logout() {
   userStore.logout();
@@ -288,6 +303,22 @@ function logout() {
   .console-body {
     padding-left: 18px;
     padding-right: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .console-head,
+  .console-body {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .console-head h1 {
+    font-size: 21px;
+  }
+
+  .head-right .today {
+    display: none;
   }
 }
 </style>

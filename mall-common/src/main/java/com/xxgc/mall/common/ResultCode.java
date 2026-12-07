@@ -23,7 +23,8 @@ public enum ResultCode {
     SHOP_EXISTS(2005, "您已经提交过入驻申请"),
     CART_EMPTY(2006, "购物车中没有选中的商品"),
     ADDRESS_REQUIRED(2007, "请选择收货地址"),
-    REPEAT_REVIEW(2008, "该商品已经评价过了");
+    REPEAT_REVIEW(2008, "该商品已经评价过了"),
+    PURCHASE_LIMIT(2009, "每单限购 20 件，请调整数量");
 
     private final int code;
     private final String msg;

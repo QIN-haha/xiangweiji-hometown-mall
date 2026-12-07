@@ -37,7 +37,9 @@
           </el-input>
           <div class="hot-words">
             <span>热门</span>
-            <a v-for="word in hotWords" :key="word" @click="searchWord(word)">{{ word }}</a>
+            <button v-for="word in hotWords" :key="word" type="button" @click="searchWord(word)">
+              {{ word }}
+            </button>
           </div>
         </div>
 
@@ -50,7 +52,7 @@
           </router-link>
           <el-dropdown v-if="userStore.isLogin" trigger="click" @command="handleCommand">
             <div class="user-entry">
-              <img :src="avatar" class="avatar" alt="" />
+              <img :src="avatar" class="avatar" alt="" @error="applyAvatarFallback" />
               <span>{{ userStore.displayName }}</span>
               <el-icon><ArrowDown /></el-icon>
             </div>
@@ -154,6 +156,13 @@ function searchWord(word) {
   doSearch();
 }
 
+function applyAvatarFallback(event) {
+  const image = event.target;
+  const fallback = "/images/avatar/default.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
+
 function handleCommand(command) {
   if (command === "logout") {
     userStore.logout();
@@ -168,8 +177,12 @@ function handleCommand(command) {
 }
 
 async function loadCategories() {
-  const res = await productApi.categories();
-  categories.value = (res.data || []).slice(0, 8);
+  try {
+    const res = await productApi.categories();
+    categories.value = (res.data || []).slice(0, 8);
+  } catch (error) {
+    categories.value = [];
+  }
 }
 
 function syncKeyword() {
@@ -304,12 +317,27 @@ watch(
   color: var(--ochre);
 }
 
-.hot-words a {
+.hot-words button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
 }
 
-.hot-words a:hover {
+.hot-words button:hover {
   color: var(--wine);
+}
+
+.hot-words button:focus-visible,
+.cart-entry:focus-visible,
+.login-entry:focus-visible,
+.nav-item:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 .header-actions {
@@ -470,6 +498,61 @@ watch(
   }
   .footer-inner {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .notice-bar {
+    display: none;
+  }
+
+  .header-inner {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .brand-text em {
+    display: none;
+  }
+
+  .brand-text strong {
+    font-size: 21px;
+  }
+
+  .brand-seal {
+    width: 40px;
+    height: 40px;
+    font-size: 21px;
+  }
+
+  .header-actions {
+    gap: 14px;
+  }
+
+  .cart-entry span,
+  .user-entry > span,
+  .user-entry .el-icon {
+    display: none;
+  }
+
+  .nav-inner {
+    padding: 0 12px;
+  }
+
+  .nav-item {
+    padding: 11px 12px;
+  }
+
+  .footer-inner {
+    grid-template-columns: 1fr;
+    padding: 30px 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .login-entry {
+    transition: none;
   }
 }
 </style>

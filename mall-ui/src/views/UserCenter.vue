@@ -1,7 +1,11 @@
 <template>
   <div class="page user-page">
     <section class="user-banner">
-      <img :src="userStore.profile?.avatar || '/images/avatar/default.svg'" alt="" />
+      <img
+        :src="userStore.profile?.avatar || '/images/avatar/default.svg'"
+        alt=""
+        @error="applyAvatarFallback"
+      />
       <div class="banner-main">
         <h1>{{ userStore.profile?.realName || userStore.profile?.username }}</h1>
         <p>
@@ -135,7 +139,12 @@
                 class="order-item"
                 @click="goProduct(item.productId)"
               >
-                <img :src="item.productImage" alt="" />
+                <img
+                  :src="item.productImage || '/images/product-placeholder.svg'"
+                  alt=""
+                  loading="lazy"
+                  @error="applyImageFallback"
+                />
                 <div class="item-text">
                   <p>{{ item.productName }}</p>
                   <span>¥{{ money(item.price) }} × {{ item.quantity }}</span>
@@ -260,7 +269,12 @@
 
     <el-dialog v-model="reviewDialog" title="发表商品评价" width="480px">
       <div class="review-product">
-        <img :src="reviewForm.productImage" alt="" />
+        <img
+          :src="reviewForm.productImage || '/images/product-placeholder.svg'"
+          alt=""
+          loading="lazy"
+          @error="applyImageFallback"
+        />
         <span>{{ reviewForm.productName }}</span>
       </div>
       <el-form label-position="top">
@@ -342,6 +356,20 @@ const reviewForm = reactive({
 
 function money(value) {
   return Number(value || 0).toFixed(2);
+}
+
+function applyImageFallback(event) {
+  const image = event.target;
+  const fallback = "/images/product-placeholder.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
+}
+
+function applyAvatarFallback(event) {
+  const image = event.target;
+  const fallback = "/images/avatar/default.svg";
+  if (image.getAttribute("src") === fallback) return;
+  image.src = fallback;
 }
 
 function formatDate(value) {

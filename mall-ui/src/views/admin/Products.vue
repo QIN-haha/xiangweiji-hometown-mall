@@ -24,7 +24,7 @@
         <el-table-column label="商品" min-width="260">
           <template #default="{ row }">
             <div class="product-cell">
-              <img :src="row.mainImage || '/images/logo.svg'" alt="" />
+              <img :src="row.mainImage || '/images/product-placeholder.svg'" alt="" />
               <div>
                 <p>{{ row.name }}</p>
                 <span>{{ row.origin || "产地待补充" }} · {{ row.spec || row.unit }}</span>
@@ -77,7 +77,7 @@
 
     <el-dialog v-model="previewVisible" title="商品详情" width="600px">
       <div v-if="current" class="preview">
-        <img :src="current.mainImage || '/images/logo.svg'" alt="" />
+        <img :src="current.mainImage || '/images/product-placeholder.svg'" alt="" />
         <div class="preview-info">
           <h3>{{ current.name }}</h3>
           <p class="muted">{{ current.subtitle }}</p>
