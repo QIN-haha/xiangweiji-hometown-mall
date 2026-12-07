@@ -22,10 +22,13 @@ import java.util.stream.Collectors;
 
 /**
  * 购物车。
+ *
+ * @author 秦建业
  */
 @Service
 public class CartService extends ServiceImpl<CartItemMapper, CartItem> {
 
+    private static final int DEFAULT_QUANTITY = 1;
     private static final int MAX_PURCHASE_PER_ORDER = 20;
 
     @Resource
@@ -72,7 +75,8 @@ public class CartService extends ServiceImpl<CartItemMapper, CartItem> {
         return result;
     }
 
-    public void add(Long userId, Long productId, int quantity) {
+    public void add(Long userId, Long productId, Integer requestedQuantity) {
+        int quantity = requestedQuantity == null ? DEFAULT_QUANTITY : requestedQuantity;
         Product product = productMapper.selectById(productId);
         assertPurchasable(product, quantity);
         CartItem exist = getOne(new LambdaQueryWrapper<CartItem>()

@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 首页轮播图。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

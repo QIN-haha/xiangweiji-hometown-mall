@@ -18,10 +18,13 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 算术验证码，内存保存 5 分钟。
+ *
+ * @author 秦建业
  */
 @Service
 public class CaptchaService {
 
+    private static final int DISTRACTION_LINE_COUNT = 6;
     private static final long TTL_MILLIS = 5 * 60 * 1000L;
     private final Map<String, Captcha> store = new ConcurrentHashMap<>();
 
@@ -61,7 +64,7 @@ public class CaptchaService {
             g.setColor(new Color(249, 245, 236));
             g.fillRect(0, 0, width, height);
             ThreadLocalRandom random = ThreadLocalRandom.current();
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < DISTRACTION_LINE_COUNT; i++) {
                 g.setColor(new Color(180 + random.nextInt(50), 160 + random.nextInt(60), 130 + random.nextInt(60)));
                 g.drawLine(random.nextInt(width), random.nextInt(height), random.nextInt(width), random.nextInt(height));
             }

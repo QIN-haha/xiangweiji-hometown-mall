@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xxgc.mall.common.BizException;
 import com.xxgc.mall.common.PageResult;
-import com.xxgc.mall.common.R;
+import com.xxgc.mall.common.ApiResponse;
 import com.xxgc.mall.common.UserContext;
 import com.xxgc.mall.domain.dto.AuditDTO;
 import com.xxgc.mall.domain.entity.AuditRecord;
@@ -40,11 +40,16 @@ import java.util.stream.Collectors;
 
 /**
  * 平台管理后台接口。
+ *
+ * @author 秦建业
  */
 @Tag(name = "平台管理后台")
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+
+    /** 经营趋势统计的天数 */
+    private static final int TREND_DAYS = 7;
 
     @Resource
     private SysUserMapper userMapper;
@@ -74,7 +79,7 @@ public class AdminController {
     private OrderService orderService;
 
     @GetMapping("/dashboard")
-    public R<Map<String, Object>> dashboard() {
+    public ApiResponse<Map<String, Object>> dashboard() {
         List<SysUser> users = userMapper.selectList(null);
         List<Shop> shops = shopMapper.selectList(null);
         List<Product> products = productMapper.selectList(null);
@@ -119,7 +124,7 @@ public class AdminController {
 
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM-dd");
         List<Map<String, Object>> trend = new ArrayList<>();
-        for (int i = 6; i >= 0; i--) {
+        for (int i = TREND_DAYS - 1; i >= 0; i--) {
             LocalDate day = today.minusDays(i);
             BigDecimal amount = orders.stream()
                     .filter(this::countableOrder)
@@ -132,26 +137,26 @@ public class AdminController {
         }
         data.put("salesTrend", trend);
         data.put("recentOrders", orderService.allOrders(null, null, 1, 6).getRecords());
-        return R.ok(data);
+        return ApiResponse.ok(data);
     }
 
     @GetMapping("/shops")
-    public R<PageResult<ShopVO>> shops(@RequestParam(required = false) String keyword,
+    public ApiResponse<PageResult<ShopVO>> shops(@RequestParam(required = false) String keyword,
                                        @RequestParam(required = false) Integer status,
                                        @RequestParam(defaultValue = "1") int pageNum,
                                        @RequestParam(defaultValue = "8") int pageSize) {
-        return R.ok(shopService.pageForAdmin(keyword, status, pageNum, pageSize));
+        return ApiResponse.ok(shopService.pageForAdmin(keyword, status, pageNum, pageSize));
     }
 
     @OperationLog("管理员审核店铺")
     @PostMapping("/shops/{id}/audit")
-    public R<Void> auditShop(@PathVariable Long id, @RequestBody AuditDTO dto) {
+    public ApiResponse<Void> auditShop(@PathVariable Long id, @RequestBody AuditDTO dto) {
         shopService.audit(id, dto, UserContext.getUserId(), UserContext.getRealName());
-        return R.ok("审核完成", null);
+        return ApiResponse.ok("审核完成", null);
     }
 
     @GetMapping("/products")
-    public R<PageResult<Product>> products(@RequestParam(required = false) String keyword,
+    public ApiResponse<PageResult<Product>> products(@RequestParam(required = false) String keyword,
                                            @RequestParam(required = false) Integer status,
                                            @RequestParam(defaultValue = "1") int pageNum,
                                            @RequestParam(defaultValue = "8") int pageSize) {
@@ -163,13 +168,13 @@ public class AdminController {
             qw.eq(Product::getStatus, status);
         }
         Page<Product> page = productMapper.selectPage(new Page<>(pageNum, pageSize), qw);
-        return R.ok(new PageResult<>(page.getTotal(), page.getRecords()));
+        return ApiResponse.ok(new PageResult<>(page.getTotal(), page.getRecords()));
     }
 
     @OperationLog("管理员审核商品")
     @PostMapping("/products/{id}/audit")
     @CacheEvict(cacheNames = {"catalog:product", "catalog:hot", "catalog:new"}, allEntries = true)
-    public R<Void> auditProduct(@PathVariable Long id, @RequestBody AuditDTO dto) {
+    public ApiResponse<Void> auditProduct(@PathVariable Long id, @RequestBody AuditDTO dto) {
         Product product = productMapper.selectById(id);
         if (product == null) {
             throw new BizException("商品不存在");
@@ -187,11 +192,11 @@ public class AdminController {
         record.setResult(pass ? 1 : 0);
         record.setRemark(dto.getReason());
         auditRecordMapper.insert(record);
-        return R.ok("审核完成", null);
+        return ApiResponse.ok("审核完成", null);
     }
 
     @GetMapping("/users")
-    public R<PageResult<Map<String, Object>>> users(@RequestParam(required = false) String keyword,
+    public ApiResponse<PageResult<Map<String, Object>>> users(@RequestParam(required = false) String keyword,
                                                     @RequestParam(required = false) String role,
                                                     @RequestParam(defaultValue = "1") int pageNum,
                                                     @RequestParam(defaultValue = "10") int pageSize) {
@@ -218,11 +223,11 @@ public class AdminController {
             item.put("createTime", user.getCreateTime());
             return item;
         }).collect(Collectors.toList());
-        return R.ok(new PageResult<>(page.getTotal(), records));
+        return ApiResponse.ok(new PageResult<>(page.getTotal(), records));
     }
 
     @PutMapping("/users/{id}/status")
-    public R<Void> userStatus(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+    public ApiResponse<Void> userStatus(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
         if (id.equals(UserContext.getUserId())) {
             throw new BizException("不能禁用当前登录账号");
         }
@@ -232,91 +237,91 @@ public class AdminController {
         }
         user.setStatus(body.getOrDefault("status", 1));
         userMapper.updateById(user);
-        return R.ok("用户状态已更新", null);
+        return ApiResponse.ok("用户状态已更新", null);
     }
 
     @GetMapping("/orders")
-    public R<PageResult<OrderVO>> orders(@RequestParam(required = false) Integer status,
+    public ApiResponse<PageResult<OrderVO>> orders(@RequestParam(required = false) Integer status,
                                          @RequestParam(required = false) String keyword,
                                          @RequestParam(defaultValue = "1") int pageNum,
                                          @RequestParam(defaultValue = "8") int pageSize) {
-        return R.ok(orderService.allOrders(status, keyword, pageNum, pageSize));
+        return ApiResponse.ok(orderService.allOrders(status, keyword, pageNum, pageSize));
     }
 
     @GetMapping("/orders/{id}")
-    public R<OrderVO> orderDetail(@PathVariable Long id) {
-        return R.ok(orderService.detail(id, UserContext.getUserId(), "ADMIN"));
+    public ApiResponse<OrderVO> orderDetail(@PathVariable Long id) {
+        return ApiResponse.ok(orderService.detail(id, UserContext.getUserId(), "ADMIN"));
     }
 
     @GetMapping("/categories")
-    public R<List<Category>> categories() {
-        return R.ok(categoryMapper.selectList(new LambdaQueryWrapper<Category>()
+    public ApiResponse<List<Category>> categories() {
+        return ApiResponse.ok(categoryMapper.selectList(new LambdaQueryWrapper<Category>()
                 .orderByAsc(Category::getSort)));
     }
 
     @PostMapping("/categories")
     @CacheEvict(cacheNames = "catalog:categories", allEntries = true)
-    public R<Category> createCategory(@RequestBody Category category) {
+    public ApiResponse<Category> createCategory(@RequestBody Category category) {
         category.setId(null);
         categoryMapper.insert(category);
-        return R.ok("分类已新增", category);
+        return ApiResponse.ok("分类已新增", category);
     }
 
     @PutMapping("/categories/{id}")
     @CacheEvict(cacheNames = "catalog:categories", allEntries = true)
-    public R<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
+    public ApiResponse<Category> updateCategory(@PathVariable Long id, @RequestBody Category category) {
         category.setId(id);
         categoryMapper.updateById(category);
-        return R.ok("分类已更新", category);
+        return ApiResponse.ok("分类已更新", category);
     }
 
     @DeleteMapping("/categories/{id}")
     @CacheEvict(cacheNames = "catalog:categories", allEntries = true)
-    public R<Void> deleteCategory(@PathVariable Long id) {
+    public ApiResponse<Void> deleteCategory(@PathVariable Long id) {
         Long count = productMapper.selectCount(new LambdaQueryWrapper<Product>()
                 .eq(Product::getCategoryId, id));
         if (count > 0) {
             throw new BizException("该分类下还有商品，无法删除");
         }
         categoryMapper.deleteById(id);
-        return R.ok("分类已删除", null);
+        return ApiResponse.ok("分类已删除", null);
     }
 
     @GetMapping("/banners")
-    public R<List<Banner>> banners() {
-        return R.ok(bannerMapper.selectList(new LambdaQueryWrapper<Banner>()
+    public ApiResponse<List<Banner>> banners() {
+        return ApiResponse.ok(bannerMapper.selectList(new LambdaQueryWrapper<Banner>()
                 .orderByAsc(Banner::getSort)));
     }
 
     @PostMapping("/banners")
     @CacheEvict(cacheNames = "catalog:banners", allEntries = true)
-    public R<Banner> createBanner(@RequestBody Banner banner) {
+    public ApiResponse<Banner> createBanner(@RequestBody Banner banner) {
         banner.setId(null);
         bannerMapper.insert(banner);
-        return R.ok("轮播图已新增", banner);
+        return ApiResponse.ok("轮播图已新增", banner);
     }
 
     @PutMapping("/banners/{id}")
     @CacheEvict(cacheNames = "catalog:banners", allEntries = true)
-    public R<Banner> updateBanner(@PathVariable Long id, @RequestBody Banner banner) {
+    public ApiResponse<Banner> updateBanner(@PathVariable Long id, @RequestBody Banner banner) {
         banner.setId(id);
         bannerMapper.updateById(banner);
-        return R.ok("轮播图已更新", banner);
+        return ApiResponse.ok("轮播图已更新", banner);
     }
 
     @DeleteMapping("/banners/{id}")
     @CacheEvict(cacheNames = "catalog:banners", allEntries = true)
-    public R<Void> deleteBanner(@PathVariable Long id) {
+    public ApiResponse<Void> deleteBanner(@PathVariable Long id) {
         bannerMapper.deleteById(id);
-        return R.ok("轮播图已删除", null);
+        return ApiResponse.ok("轮播图已删除", null);
     }
 
     @GetMapping("/audits")
-    public R<PageResult<AuditRecord>> audits(@RequestParam(defaultValue = "1") int pageNum,
+    public ApiResponse<PageResult<AuditRecord>> audits(@RequestParam(defaultValue = "1") int pageNum,
                                               @RequestParam(defaultValue = "10") int pageSize) {
         Page<AuditRecord> page = auditRecordMapper.selectPage(new Page<>(pageNum, pageSize),
                 new LambdaQueryWrapper<AuditRecord>().orderByDesc(AuditRecord::getCreateTime));
-        return R.ok(new PageResult<>(page.getTotal(), page.getRecords()));
+        return ApiResponse.ok(new PageResult<>(page.getTotal(), page.getRecords()));
     }
 
     private boolean countableOrder(Orders order) {

@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 商品分类，支持两级。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

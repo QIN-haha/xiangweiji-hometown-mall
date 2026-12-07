@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Swagger / OpenAPI 在线接口文档。
+ *
+ * @author 秦建业
  */
 @Configuration
 public class OpenApiConfig {

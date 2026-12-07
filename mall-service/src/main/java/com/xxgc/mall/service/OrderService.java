@@ -4,8 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xxgc.mall.common.BizException;
+import com.xxgc.mall.common.OrderStatus;
 import com.xxgc.mall.common.PageResult;
+import com.xxgc.mall.common.ProductStatus;
 import com.xxgc.mall.common.ResultCode;
+import com.xxgc.mall.common.RoleConst;
 import com.xxgc.mall.domain.dto.OrderCreateDTO;
 import com.xxgc.mall.domain.entity.*;
 import com.xxgc.mall.domain.mapper.*;
@@ -24,10 +27,20 @@ import java.util.stream.Collectors;
 
 /**
  * 订单主流程：下单、支付、取消、发货、收货、退款。
+ *
+ * @author 秦建业
  */
 @Service
 public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
 
+    private static final BigDecimal FREE_FREIGHT_THRESHOLD = new BigDecimal("99");
+    private static final BigDecimal STANDARD_FREIGHT = new BigDecimal("8.00");
+    private static final int NOT_REVIEWED = 0;
+    private static final int PAYMENT_STATUS_SUCCESS = 1;
+    private static final int RANDOM_MIN = 1000;
+    private static final int RANDOM_BOUND = 10000;
+    private static final String MOCK_PAY_TYPE = "MOCK";
+    private static final String LOGISTICS_IN_TRANSIT = "运输中";
     private static final int MAX_PURCHASE_PER_ORDER = 20;
 
     @Resource
@@ -59,29 +72,58 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
      */
     @Transactional(rollbackFor = Exception.class)
     public List<Long> create(Long userId, OrderCreateDTO dto) {
-        Address address = addressMapper.selectById(dto.getAddressId());
-        if (address == null || !address.getUserId().equals(userId)) {
-            throw new BizException(ResultCode.ADDRESS_REQUIRED);
-        }
-        List<OrderCreateDTO.Item> items = new ArrayList<>();
-        if (Boolean.TRUE.equals(dto.getFromCart())) {
-            for (CartItem ci : cartService.checkedItems(userId)) {
-                OrderCreateDTO.Item item = new OrderCreateDTO.Item();
-                item.setProductId(ci.getProductId());
-                item.setQuantity(ci.getQuantity());
-                items.add(item);
-            }
-        } else if (dto.getItems() != null) {
-            items.addAll(dto.getItems());
-        }
+        Address address = requireAddress(userId, dto.getAddressId());
+        List<OrderCreateDTO.Item> items = resolveOrderItems(userId, dto);
         if (items.isEmpty()) {
             throw new BizException(ResultCode.CART_EMPTY);
         }
+        Map<Long, Product> products = validateOrderItems(items);
+        Map<Long, List<OrderCreateDTO.Item>> byShop = items.stream()
+                .collect(Collectors.groupingBy(i -> products.get(i.getProductId()).getShopId(), LinkedHashMap::new, Collectors.toList()));
+        String addressText = String.join("", nullSafe(address.getProvince()), nullSafe(address.getCity()),
+                nullSafe(address.getDistrict()), nullSafe(address.getDetail()));
+        List<Long> orderIds = new ArrayList<>(byShop.size());
+        for (Map.Entry<Long, List<OrderCreateDTO.Item>> entry : byShop.entrySet()) {
+            orderIds.add(createShopOrder(userId, address, addressText, dto.getRemark(),
+                    entry.getKey(), entry.getValue(), products));
+        }
+        if (Boolean.TRUE.equals(dto.getFromCart())) {
+            cartService.removeChecked(userId);
+        }
+        return orderIds;
+    }
 
-        Map<Long, Product> products = new HashMap<>();
+    private Address requireAddress(Long userId, Long addressId) {
+        Address address = addressMapper.selectById(addressId);
+        if (address == null || !userId.equals(address.getUserId())) {
+            throw new BizException(ResultCode.ADDRESS_REQUIRED);
+        }
+        return address;
+    }
+
+    private List<OrderCreateDTO.Item> resolveOrderItems(Long userId, OrderCreateDTO dto) {
+        if (Boolean.TRUE.equals(dto.getFromCart())) {
+            List<OrderCreateDTO.Item> items = new ArrayList<>();
+            for (CartItem cartItem : cartService.checkedItems(userId)) {
+                OrderCreateDTO.Item item = new OrderCreateDTO.Item();
+                item.setProductId(cartItem.getProductId());
+                item.setQuantity(cartItem.getQuantity());
+                items.add(item);
+            }
+            return items;
+        }
+        if (dto.getItems() == null) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(dto.getItems());
+    }
+
+    private Map<Long, Product> validateOrderItems(List<OrderCreateDTO.Item> items) {
+        Map<Long, Product> products = new HashMap<>(Math.max(1, items.size()));
         for (OrderCreateDTO.Item item : items) {
-            Product p = productMapper.selectById(item.getProductId());
-            if (p == null || p.getStatus() == null || p.getStatus() != 1) {
+            Product product = productMapper.selectById(item.getProductId());
+            if (product == null || product.getStatus() == null
+                    || product.getStatus() != ProductStatus.ON_SALE) {
                 throw new BizException(ResultCode.PRODUCT_OFF_SALE);
             }
             if (item.getQuantity() == null || item.getQuantity() < 1) {
@@ -90,64 +132,64 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
             if (item.getQuantity() > MAX_PURCHASE_PER_ORDER) {
                 throw new BizException(ResultCode.PURCHASE_LIMIT);
             }
-            int stock = p.getStock() == null ? 0 : p.getStock();
+            int stock = product.getStock() == null ? 0 : product.getStock();
             if (stock < item.getQuantity()) {
-                throw new BizException(p.getName() + " 库存不足");
+                throw new BizException(product.getName() + " 库存不足");
             }
-            products.put(p.getId(), p);
+            products.put(product.getId(), product);
         }
+        return products;
+    }
 
-        Map<Long, List<OrderCreateDTO.Item>> byShop = items.stream()
-                .collect(Collectors.groupingBy(i -> products.get(i.getProductId()).getShopId(), LinkedHashMap::new, Collectors.toList()));
-
-        String addressText = String.join("", nullSafe(address.getProvince()), nullSafe(address.getCity()),
-                nullSafe(address.getDistrict()), nullSafe(address.getDetail()));
-        List<Long> orderIds = new ArrayList<>();
-        for (Map.Entry<Long, List<OrderCreateDTO.Item>> entry : byShop.entrySet()) {
-            BigDecimal total = BigDecimal.ZERO;
-            for (OrderCreateDTO.Item item : entry.getValue()) {
-                Product p = products.get(item.getProductId());
-                total = total.add(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-            }
-            BigDecimal freight = total.compareTo(new BigDecimal("99")) >= 0 ? BigDecimal.ZERO : new BigDecimal("8.00");
-
-            Orders order = new Orders();
-            order.setOrderNo(generateOrderNo());
-            order.setUserId(userId);
-            order.setShopId(entry.getKey());
-            order.setTotalAmount(total);
-            order.setFreight(freight);
-            order.setPayAmount(total.add(freight));
-            order.setStatus(0);
-            order.setReceiverName(address.getReceiverName());
-            order.setReceiverPhone(address.getPhone());
-            order.setReceiverAddress(addressText);
-            order.setRemark(dto.getRemark());
-            save(order);
-            orderIds.add(order.getId());
-
-            for (OrderCreateDTO.Item item : entry.getValue()) {
-                Product p = products.get(item.getProductId());
-                int changed = productMapper.deductStock(p.getId(), item.getQuantity());
-                if (changed == 0) {
-                    throw new BizException(ResultCode.STOCK_NOT_ENOUGH);
-                }
-                OrderItem oi = new OrderItem();
-                oi.setOrderId(order.getId());
-                oi.setProductId(p.getId());
-                oi.setProductName(p.getName());
-                oi.setProductImage(p.getMainImage());
-                oi.setPrice(p.getPrice());
-                oi.setQuantity(item.getQuantity());
-                oi.setSubtotal(p.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
-                oi.setReviewed(0);
-                orderItemMapper.insert(oi);
-            }
+    private Long createShopOrder(Long userId, Address address, String addressText, String remark,
+                                 Long shopId, List<OrderCreateDTO.Item> items,
+                                 Map<Long, Product> products) {
+        BigDecimal total = calculateTotal(items, products);
+        BigDecimal freight = total.compareTo(FREE_FREIGHT_THRESHOLD) >= 0
+                ? BigDecimal.ZERO : STANDARD_FREIGHT;
+        Orders order = new Orders();
+        order.setOrderNo(generateOrderNo());
+        order.setUserId(userId);
+        order.setShopId(shopId);
+        order.setTotalAmount(total);
+        order.setFreight(freight);
+        order.setPayAmount(total.add(freight));
+        order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setReceiverName(address.getReceiverName());
+        order.setReceiverPhone(address.getPhone());
+        order.setReceiverAddress(addressText);
+        order.setRemark(remark);
+        save(order);
+        for (OrderCreateDTO.Item item : items) {
+            saveOrderItem(order.getId(), item, products.get(item.getProductId()));
         }
-        if (Boolean.TRUE.equals(dto.getFromCart())) {
-            cartService.removeChecked(userId);
+        return order.getId();
+    }
+
+    private BigDecimal calculateTotal(List<OrderCreateDTO.Item> items, Map<Long, Product> products) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (OrderCreateDTO.Item item : items) {
+            Product product = products.get(item.getProductId());
+            total = total.add(product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
         }
-        return orderIds;
+        return total;
+    }
+
+    private void saveOrderItem(Long orderId, OrderCreateDTO.Item item, Product product) {
+        int changed = productMapper.deductStock(product.getId(), item.getQuantity());
+        if (changed == 0) {
+            throw new BizException(ResultCode.STOCK_NOT_ENOUGH);
+        }
+        OrderItem orderItem = new OrderItem();
+        orderItem.setOrderId(orderId);
+        orderItem.setProductId(product.getId());
+        orderItem.setProductName(product.getName());
+        orderItem.setProductImage(product.getMainImage());
+        orderItem.setPrice(product.getPrice());
+        orderItem.setQuantity(item.getQuantity());
+        orderItem.setSubtotal(product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+        orderItem.setReviewed(NOT_REVIEWED);
+        orderItemMapper.insert(orderItem);
     }
 
     public PageResult<OrderVO> myOrders(Long userId, Integer status, int pageNum, int pageSize) {
@@ -192,9 +234,9 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         if (order == null) {
             throw new BizException(ResultCode.NOT_FOUND);
         }
-        boolean admin = "ADMIN".equals(role);
+        boolean admin = RoleConst.ADMIN.equals(role);
         boolean buyer = order.getUserId().equals(userId);
-        boolean merchant = "MERCHANT".equals(role) && ownsShop(order.getShopId(), userId);
+        boolean merchant = RoleConst.MERCHANT.equals(role) && ownsShop(order.getShopId(), userId);
         if (!admin && !buyer && !merchant) {
             throw new BizException(ResultCode.FORBIDDEN);
         }
@@ -204,20 +246,21 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
     @Transactional(rollbackFor = Exception.class)
     public void pay(Long orderId, Long userId) {
         Orders order = requireOwnOrder(orderId, userId);
-        if (order.getStatus() != 0) {
+        if (order.getStatus() == null || order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(1);
+        order.setStatus(OrderStatus.PAID);
         order.setPayTime(LocalDateTime.now());
         updateById(order);
 
         PaymentRecord record = new PaymentRecord();
         record.setOrderId(order.getId());
         record.setOrderNo(order.getOrderNo());
-        record.setPayNo("PAY" + System.currentTimeMillis() + ThreadLocalRandom.current().nextInt(1000, 9999));
+        record.setPayNo("PAY" + System.currentTimeMillis()
+                + ThreadLocalRandom.current().nextInt(RANDOM_MIN, RANDOM_BOUND));
         record.setAmount(order.getPayAmount());
-        record.setPayType("MOCK");
-        record.setStatus(1);
+        record.setPayType(MOCK_PAY_TYPE);
+        record.setStatus(PAYMENT_STATUS_SUCCESS);
         record.setPayTime(LocalDateTime.now());
         paymentRecordMapper.insert(record);
     }
@@ -225,10 +268,10 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long orderId, Long userId) {
         Orders order = requireOwnOrder(orderId, userId);
-        if (order.getStatus() != 0) {
+        if (order.getStatus() == null || order.getStatus() != OrderStatus.PENDING_PAYMENT) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(4);
+        order.setStatus(OrderStatus.CANCELLED);
         order.setCancelTime(LocalDateTime.now());
         updateById(order);
         restoreStock(orderId);
@@ -236,27 +279,28 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
 
     public void confirm(Long orderId, Long userId) {
         Orders order = requireOwnOrder(orderId, userId);
-        if (order.getStatus() != 2) {
+        if (order.getStatus() == null || order.getStatus() != OrderStatus.SHIPPED) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(3);
+        order.setStatus(OrderStatus.FINISHED);
         order.setFinishTime(LocalDateTime.now());
         updateById(order);
     }
 
     public void requestRefund(Long orderId, Long userId) {
         Orders order = requireOwnOrder(orderId, userId);
-        if (order.getStatus() != 1 && order.getStatus() != 2 && order.getStatus() != 3) {
+        if (!isRefundable(order.getStatus())) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(5);
+        order.setStatus(OrderStatus.REFUNDING);
         updateById(order);
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void approveRefund(Long orderId, Long shopId) {
         Orders order = getById(orderId);
-        if (order == null || order.getStatus() != 5) {
+        if (order == null || order.getStatus() == null
+                || order.getStatus() != OrderStatus.REFUNDING) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
         if (shopId != null && !order.getShopId().equals(shopId)) {
@@ -264,7 +308,7 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         }
         boolean shipped = logisticsMapper.selectCount(new LambdaQueryWrapper<Logistics>()
                 .eq(Logistics::getOrderId, orderId)) > 0;
-        order.setStatus(6);
+        order.setStatus(OrderStatus.REFUNDED);
         updateById(order);
         if (!shipped) {
             restoreStock(orderId);
@@ -273,7 +317,8 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
 
     public void rejectRefund(Long orderId, Long shopId) {
         Orders order = getById(orderId);
-        if (order == null || order.getStatus() != 5) {
+        if (order == null || order.getStatus() == null
+                || order.getStatus() != OrderStatus.REFUNDING) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
         if (shopId != null && !order.getShopId().equals(shopId)) {
@@ -281,7 +326,7 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         }
         boolean shipped = logisticsMapper.selectCount(new LambdaQueryWrapper<Logistics>()
                 .eq(Logistics::getOrderId, orderId)) > 0;
-        order.setStatus(shipped ? 2 : 1);
+        order.setStatus(shipped ? OrderStatus.SHIPPED : OrderStatus.PAID);
         updateById(order);
     }
 
@@ -291,17 +336,17 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         if (order == null || !order.getShopId().equals(shopId)) {
             throw new BizException(ResultCode.NOT_FOUND);
         }
-        if (order.getStatus() != 1) {
+        if (order.getStatus() == null || order.getStatus() != OrderStatus.PAID) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
-        order.setStatus(2);
+        order.setStatus(OrderStatus.SHIPPED);
         order.setShipTime(LocalDateTime.now());
         updateById(order);
         Logistics logistics = new Logistics();
         logistics.setOrderId(orderId);
         logistics.setCompany(company);
         logistics.setTrackingNo(trackingNo);
-        logistics.setStatus("运输中");
+        logistics.setStatus(LOGISTICS_IN_TRANSIT);
         logisticsMapper.insert(logistics);
     }
 
@@ -358,9 +403,23 @@ public class OrderService extends ServiceImpl<OrdersMapper, Orders> {
         return shop != null && shop.getUserId().equals(userId);
     }
 
+    private boolean isRefundable(Integer status) {
+        if (status == null) {
+            return false;
+        }
+        switch (status) {
+            case OrderStatus.PAID:
+            case OrderStatus.SHIPPED:
+            case OrderStatus.FINISHED:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private String generateOrderNo() {
         return "XW" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
-                + ThreadLocalRandom.current().nextInt(1000, 9999);
+                + ThreadLocalRandom.current().nextInt(RANDOM_MIN, RANDOM_BOUND);
     }
 
     private String nullSafe(String value) {

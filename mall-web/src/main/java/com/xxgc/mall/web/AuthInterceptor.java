@@ -15,14 +15,25 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 解析 JWT，并按路径前缀校验角色。
+ *
+ * @author 秦建业
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
+    private static final String HTTP_METHOD_OPTIONS = "OPTIONS";
+    private static final String API_ADMIN_PREFIX = "/api/admin";
+    private static final String API_MERCHANT_PREFIX = "/api/merchant";
+    private static final String MERCHANT_APPLY_PATH = "/api/merchant/apply";
+    private static final String MERCHANT_SHOP_PATH = "/api/merchant/shop";
+    private static final String AUTHORIZATION_HEADER = "Authorization";
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String TOKEN_HEADER = "token";
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+        if (HTTP_METHOD_OPTIONS.equalsIgnoreCase(request.getMethod())) {
             return true;
         }
         String token = resolveToken(request);
@@ -37,10 +48,10 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         String path = request.getRequestURI();
         String role = UserContext.getRole();
-        if (path.startsWith("/api/admin")) {
+        if (path.startsWith(API_ADMIN_PREFIX)) {
             return requireRole(response, role, RoleConst.ADMIN);
         }
-        if (path.startsWith("/api/merchant")) {
+        if (path.startsWith(API_MERCHANT_PREFIX)) {
             if (role == null) {
                 return writeUnauthorized(response);
             }
@@ -80,10 +91,10 @@ public class AuthInterceptor implements HandlerInterceptor {
      * 买家在入驻审核通过前需要查询、提交和修改自己的店铺资料。
      */
     private boolean isMerchantOnboarding(String method, String path) {
-        if ("/api/merchant/apply".equals(path)) {
+        if (MERCHANT_APPLY_PATH.equals(path)) {
             return "POST".equalsIgnoreCase(method);
         }
-        if ("/api/merchant/shop".equals(path)) {
+        if (MERCHANT_SHOP_PATH.equals(path)) {
             return "GET".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method);
         }
         return false;
@@ -109,10 +120,10 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     private String resolveToken(HttpServletRequest request) {
-        String header = request.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            return header.substring(7);
+        String header = request.getHeader(AUTHORIZATION_HEADER);
+        if (header != null && header.startsWith(BEARER_PREFIX)) {
+            return header.substring(BEARER_PREFIX.length());
         }
-        return request.getHeader("token");
+        return request.getHeader(TOKEN_HEADER);
     }
 }

@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 平台用户，买家、商家、管理员共用一张表，通过 role 区分。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

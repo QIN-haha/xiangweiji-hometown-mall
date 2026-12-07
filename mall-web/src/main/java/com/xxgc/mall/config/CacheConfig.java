@@ -16,6 +16,8 @@ import java.time.Duration;
 /**
  * Redis 缓存使用 JSON 序列化，便于在 redis-cli 中直接查看缓存内容。
  * 未启用 redis profile 时由 Spring Boot 使用本地简单缓存，保证单机演示可直接启动。
+ *
+ * @author 秦建业
  */
 @Configuration
 public class CacheConfig extends CachingConfigurerSupport {

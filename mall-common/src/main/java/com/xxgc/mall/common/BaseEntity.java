@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 
 /**
  * 公共实体字段。
+ *
+ * @author 秦建业
  */
 @Data
 public class BaseEntity implements Serializable {

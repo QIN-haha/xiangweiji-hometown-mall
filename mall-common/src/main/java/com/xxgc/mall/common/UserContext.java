@@ -2,6 +2,8 @@ package com.xxgc.mall.common;
 
 /**
  * 当前登录用户上下文。
+ *
+ * @author 秦建业
  */
 public class UserContext {
 

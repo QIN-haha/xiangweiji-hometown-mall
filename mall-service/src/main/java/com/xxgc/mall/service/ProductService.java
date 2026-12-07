@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xxgc.mall.common.BizException;
 import com.xxgc.mall.common.PageResult;
+import com.xxgc.mall.common.ProductStatus;
 import com.xxgc.mall.common.ResultCode;
 import com.xxgc.mall.domain.entity.*;
 import com.xxgc.mall.domain.mapper.*;
@@ -21,9 +22,23 @@ import java.util.stream.Collectors;
 
 /**
  * 商品浏览、分类、评价与收藏。
+ *
+ * @author 秦建业
  */
 @Service
 public class ProductService extends ServiceImpl<ProductMapper, Product> {
+
+    /** 按销量倒序 */
+    private static final String SORT_SALES = "sales";
+
+    /** 按价格升序 */
+    private static final String SORT_PRICE_ASC = "priceAsc";
+
+    /** 按价格降序 */
+    private static final String SORT_PRICE_DESC = "priceDesc";
+
+    /** 按上架时间倒序 */
+    private static final String SORT_NEWEST = "new";
 
     @Resource
     private ShopMapper shopMapper;
@@ -43,7 +58,7 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
     public PageResult<ProductVO> pageProducts(String keyword, Long categoryId, Long shopId,
                                               String sort, int pageNum, int pageSize, Long userId) {
         LambdaQueryWrapper<Product> qw = new LambdaQueryWrapper<>();
-        qw.eq(Product::getStatus, 1);
+        qw.eq(Product::getStatus, ProductStatus.ON_SALE);
         if (StringUtils.hasText(keyword)) {
             qw.and(w -> w.like(Product::getName, keyword)
                     .or().like(Product::getSubtitle, keyword)
@@ -56,13 +71,13 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
         if (shopId != null) {
             qw.eq(Product::getShopId, shopId);
         }
-        if ("sales".equals(sort)) {
+        if (SORT_SALES.equals(sort)) {
             qw.orderByDesc(Product::getSales);
-        } else if ("priceAsc".equals(sort)) {
+        } else if (SORT_PRICE_ASC.equals(sort)) {
             qw.orderByAsc(Product::getPrice);
-        } else if ("priceDesc".equals(sort)) {
+        } else if (SORT_PRICE_DESC.equals(sort)) {
             qw.orderByDesc(Product::getPrice);
-        } else if ("new".equals(sort)) {
+        } else if (SORT_NEWEST.equals(sort)) {
             qw.orderByDesc(Product::getCreateTime);
         } else {
             qw.orderByDesc(Product::getIsHot).orderByDesc(Product::getSales);
@@ -75,7 +90,7 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
     @Cacheable(cacheNames = "catalog:hot", key = "#limit", condition = "#userId == null")
     public List<ProductVO> hotProducts(int limit, Long userId) {
         List<Product> list = list(new LambdaQueryWrapper<Product>()
-                .eq(Product::getStatus, 1)
+                .eq(Product::getStatus, ProductStatus.ON_SALE)
                 .orderByDesc(Product::getIsHot).orderByDesc(Product::getSales)
                 .last("LIMIT " + limit));
         return toVOList(list, userId);
@@ -84,7 +99,7 @@ public class ProductService extends ServiceImpl<ProductMapper, Product> {
     @Cacheable(cacheNames = "catalog:new", key = "#limit", condition = "#userId == null")
     public List<ProductVO> newProducts(int limit, Long userId) {
         List<Product> list = list(new LambdaQueryWrapper<Product>()
-                .eq(Product::getStatus, 1)
+                .eq(Product::getStatus, ProductStatus.ON_SALE)
                 .orderByDesc(Product::getIsNew).orderByDesc(Product::getCreateTime)
                 .last("LIMIT " + limit));
         return toVOList(list, userId);

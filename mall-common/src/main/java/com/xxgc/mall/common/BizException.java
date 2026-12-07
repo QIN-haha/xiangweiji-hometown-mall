@@ -2,6 +2,8 @@ package com.xxgc.mall.common;
 
 /**
  * 业务异常。
+ *
+ * @author 秦建业
  */
 public class BizException extends RuntimeException {
 

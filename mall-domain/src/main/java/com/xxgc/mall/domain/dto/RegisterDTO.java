@@ -6,6 +6,11 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 
+/**
+ * 注册账号的请求参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class RegisterDTO {
 

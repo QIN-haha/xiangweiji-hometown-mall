@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xxgc.mall.common.BizException;
 import com.xxgc.mall.common.PageResult;
+import com.xxgc.mall.common.ProductStatus;
 import com.xxgc.mall.common.ResultCode;
 import com.xxgc.mall.domain.dto.ProductSaveDTO;
 import com.xxgc.mall.domain.entity.Orders;
@@ -24,9 +25,23 @@ import java.util.stream.Collectors;
 
 /**
  * 商家工作台：商品维护与经营概览。
+ *
+ * @author 秦建业
  */
 @Service
 public class MerchantService extends ServiceImpl<ProductMapper, Product> {
+
+    /** 新商品默认库存 */
+    private static final int DEFAULT_STOCK = 0;
+
+    /** 新商品默认计量单位 */
+    private static final String DEFAULT_UNIT = "份";
+
+    /** 默认不进入首页热销位 */
+    private static final int NOT_HOT = 0;
+
+    /** 默认标记为新品 */
+    private static final int IS_NEW = 1;
 
     @Resource
     private ProductMapper productMapper;
@@ -59,7 +74,7 @@ public class MerchantService extends ServiceImpl<ProductMapper, Product> {
         } else {
             product = new Product();
             product.setShopId(shopId);
-            product.setStatus(0);
+            product.setStatus(ProductStatus.PENDING_AUDIT);
             product.setSales(0);
         }
         product.setCategoryId(dto.getCategoryId());
@@ -69,18 +84,18 @@ public class MerchantService extends ServiceImpl<ProductMapper, Product> {
         product.setDetailImages(dto.getDetailImages());
         product.setPrice(dto.getPrice());
         product.setOriginalPrice(dto.getOriginalPrice());
-        product.setStock(dto.getStock());
-        product.setUnit(dto.getUnit());
+        product.setStock(dto.getStock() == null ? DEFAULT_STOCK : dto.getStock());
+        product.setUnit(dto.getUnit() == null ? DEFAULT_UNIT : dto.getUnit());
         product.setOrigin(dto.getOrigin());
         product.setSpec(dto.getSpec());
         product.setDescription(dto.getDescription());
-        product.setIsHot(dto.getIsHot());
-        product.setIsNew(dto.getIsNew());
+        product.setIsHot(dto.getIsHot() == null ? NOT_HOT : dto.getIsHot());
+        product.setIsNew(dto.getIsNew() == null ? IS_NEW : dto.getIsNew());
         if (dto.getId() == null) {
             productMapper.insert(product);
         } else {
-            if (product.getStatus() != null && product.getStatus() == 3) {
-                product.setStatus(0);
+            if (product.getStatus() != null && product.getStatus() == ProductStatus.REJECTED) {
+                product.setStatus(ProductStatus.PENDING_AUDIT);
                 product.setRejectReason(null);
             }
             productMapper.updateById(product);

@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 
 /**
  * 订单主表。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

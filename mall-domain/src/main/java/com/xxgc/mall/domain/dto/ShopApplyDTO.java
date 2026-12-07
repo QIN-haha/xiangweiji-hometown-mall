@@ -4,6 +4,11 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 店铺入驻申请的提交参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class ShopApplyDTO {
 

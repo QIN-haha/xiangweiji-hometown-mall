@@ -1,6 +1,6 @@
 package com.xxgc.mall.controller;
 
-import com.xxgc.mall.common.R;
+import com.xxgc.mall.common.ApiResponse;
 import com.xxgc.mall.common.UserContext;
 import com.xxgc.mall.domain.vo.ProductVO;
 import com.xxgc.mall.service.FavoriteService;
@@ -12,6 +12,8 @@ import java.util.List;
 
 /**
  * 收藏接口。
+ *
+ * @author 秦建业
  */
 @Tag(name = "商品收藏")
 @RestController
@@ -22,19 +24,19 @@ public class FavoriteController {
     private FavoriteService favoriteService;
 
     @GetMapping
-    public R<List<ProductVO>> list() {
-        return R.ok(favoriteService.list(UserContext.getUserId()));
+    public ApiResponse<List<ProductVO>> list() {
+        return ApiResponse.ok(favoriteService.list(UserContext.getUserId()));
     }
 
     @PostMapping("/{productId}")
-    public R<Void> add(@PathVariable Long productId) {
+    public ApiResponse<Void> add(@PathVariable Long productId) {
         favoriteService.add(UserContext.getUserId(), productId);
-        return R.ok("已收藏", null);
+        return ApiResponse.ok("已收藏", null);
     }
 
     @DeleteMapping("/{productId}")
-    public R<Void> remove(@PathVariable Long productId) {
+    public ApiResponse<Void> remove(@PathVariable Long productId) {
         favoriteService.remove(UserContext.getUserId(), productId);
-        return R.ok("已取消收藏", null);
+        return ApiResponse.ok("已取消收藏", null);
     }
 }

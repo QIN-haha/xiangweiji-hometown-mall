@@ -4,6 +4,11 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 订单发货的提交参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class ShipDTO {
 

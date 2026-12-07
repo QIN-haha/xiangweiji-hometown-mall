@@ -12,6 +12,8 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * 统一时间格式，便于前端直接展示。
+ *
+ * @author 秦建业
  */
 @Configuration
 public class JacksonConfig {

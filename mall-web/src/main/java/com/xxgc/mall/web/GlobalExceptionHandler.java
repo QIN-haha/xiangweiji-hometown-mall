@@ -1,7 +1,7 @@
 package com.xxgc.mall.web;
 
 import com.xxgc.mall.common.BizException;
-import com.xxgc.mall.common.R;
+import com.xxgc.mall.common.ApiResponse;
 import com.xxgc.mall.common.ResultCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +15,8 @@ import javax.validation.ConstraintViolationException;
 
 /**
  * 全局异常处理，保证接口始终返回统一结构。
+ *
+ * @author 秦建业
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -22,25 +24,25 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BizException.class)
-    public R<Void> handleBiz(BizException e) {
-        return R.fail(e.getCode(), e.getMessage());
+    public ApiResponse<Void> handleBiz(BizException e) {
+        return ApiResponse.fail(e.getCode(), e.getMessage());
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
-    public R<Void> handleValidation(BindException e) {
+    public ApiResponse<Void> handleValidation(BindException e) {
         FieldError error = e.getBindingResult().getFieldError();
         String message = error == null ? ResultCode.PARAM_ERROR.getMsg() : error.getDefaultMessage();
-        return R.fail(ResultCode.PARAM_ERROR.getCode(), message);
+        return ApiResponse.fail(ResultCode.PARAM_ERROR.getCode(), message);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public R<Void> handleConstraint(ConstraintViolationException e) {
-        return R.fail(ResultCode.PARAM_ERROR.getCode(), e.getMessage());
+    public ApiResponse<Void> handleConstraint(ConstraintViolationException e) {
+        return ApiResponse.fail(ResultCode.PARAM_ERROR.getCode(), e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
-    public R<Void> handleOther(Exception e) {
+    public ApiResponse<Void> handleOther(Exception e) {
         log.error("系统异常", e);
-        return R.fail("服务器开小差了，请稍后重试");
+        return ApiResponse.fail("服务器开小差了，请稍后重试");
     }
 }

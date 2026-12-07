@@ -7,6 +7,11 @@ import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
+/**
+ * 发表商品评价的提交参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class ReviewDTO {
 
@@ -18,7 +23,7 @@ public class ReviewDTO {
 
     @Min(value = 1, message = "评分最低为 1 分")
     @Max(value = 5, message = "评分最高为 5 分")
-    private Integer rating = 5;
+    private Integer rating;
 
     @NotBlank(message = "请填写评价内容")
     private String content;

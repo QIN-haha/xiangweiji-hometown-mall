@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.xxgc.mall.common.BizException;
+import com.xxgc.mall.common.OrderStatus;
 import com.xxgc.mall.common.PageResult;
 import com.xxgc.mall.common.ResultCode;
 import com.xxgc.mall.domain.dto.ReviewDTO;
@@ -23,9 +24,14 @@ import java.util.List;
 
 /**
  * 商品评价。
+ *
+ * @author 秦建业
  */
 @Service
 public class ReviewService extends ServiceImpl<ReviewMapper, Review> {
+
+    /** 未填写评分时按满分计算 */
+    private static final int DEFAULT_RATING = 5;
 
     @Resource
     private OrdersMapper ordersMapper;
@@ -39,7 +45,8 @@ public class ReviewService extends ServiceImpl<ReviewMapper, Review> {
     @Transactional(rollbackFor = Exception.class)
     public void create(Long userId, ReviewDTO dto) {
         Orders order = ordersMapper.selectById(dto.getOrderId());
-        if (order == null || !order.getUserId().equals(userId) || order.getStatus() != 3) {
+        if (order == null || !order.getUserId().equals(userId)
+                || order.getStatus() != OrderStatus.FINISHED) {
             throw new BizException(ResultCode.ORDER_STATUS_ERROR);
         }
         OrderItem item = orderItemMapper.selectOne(new LambdaQueryWrapper<OrderItem>()
@@ -58,7 +65,7 @@ public class ReviewService extends ServiceImpl<ReviewMapper, Review> {
         review.setUserId(userId);
         review.setUserName(maskName(user == null ? "匿名用户" : user.getRealName()));
         review.setAvatar(user == null ? null : user.getAvatar());
-        review.setRating(dto.getRating());
+        review.setRating(dto.getRating() == null ? DEFAULT_RATING : dto.getRating());
         review.setContent(dto.getContent());
         review.setImages(dto.getImages());
         save(review);

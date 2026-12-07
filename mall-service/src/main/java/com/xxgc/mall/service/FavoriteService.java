@@ -15,6 +15,8 @@ import java.util.List;
 
 /**
  * 商品收藏。
+ *
+ * @author 秦建业
  */
 @Service
 public class FavoriteService extends ServiceImpl<FavoriteMapper, Favorite> {

@@ -1,6 +1,7 @@
 package com.xxgc.mall.controller;
 
-import com.xxgc.mall.common.R;
+import com.xxgc.mall.common.ApiResponse;
+import com.xxgc.mall.common.RoleConst;
 import com.xxgc.mall.common.UserContext;
 import com.xxgc.mall.domain.dto.LoginDTO;
 import com.xxgc.mall.domain.dto.LoginVO;
@@ -24,6 +25,8 @@ import java.util.Map;
 
 /**
  * 登录、注册与个人资料。
+ *
+ * @author 秦建业
  */
 @Tag(name = "认证与个人中心")
 @RestController
@@ -41,33 +44,33 @@ public class AuthController {
 
     @Operation(summary = "获取图形验证码")
     @GetMapping("/captcha")
-    public R<Map<String, Object>> captcha() {
+    public ApiResponse<Map<String, Object>> captcha() {
         CaptchaService.Captcha captcha = captchaService.create();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("key", captcha.key);
         data.put("image", captcha.image);
-        return R.ok(data);
+        return ApiResponse.ok(data);
     }
 
     @Operation(summary = "登录")
     @OperationLog("用户登录")
     @PostMapping("/login")
-    public R<LoginVO> login(@Valid @RequestBody LoginDTO dto) {
+    public ApiResponse<LoginVO> login(@Valid @RequestBody LoginDTO dto) {
         captchaService.verify(dto.getCaptchaKey(), dto.getCaptcha());
-        return R.ok("登录成功", authService.login(dto));
+        return ApiResponse.ok("登录成功", authService.login(dto));
     }
 
     @Operation(summary = "买家注册")
     @OperationLog("买家注册")
     @PostMapping("/register")
-    public R<Void> register(@Valid @RequestBody RegisterDTO dto) {
+    public ApiResponse<Void> register(@Valid @RequestBody RegisterDTO dto) {
         authService.register(dto);
-        return R.ok("注册成功", null);
+        return ApiResponse.ok("注册成功", null);
     }
 
     @Operation(summary = "当前登录用户")
     @GetMapping("/me")
-    public R<Map<String, Object>> me() {
+    public ApiResponse<Map<String, Object>> me() {
         SysUser user = authService.requireUser(UserContext.getUserId());
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", user.getId());
@@ -80,34 +83,34 @@ public class AuthController {
         data.put("role", user.getRole());
         data.put("status", user.getStatus());
         data.put("createTime", user.getCreateTime());
-        if ("MERCHANT".equals(user.getRole())) {
+        if (RoleConst.MERCHANT.equals(user.getRole())) {
             Shop shop = shopService.myShop(user.getId());
             data.put("shopId", shop == null ? null : shop.getId());
             data.put("shopName", shop == null ? null : shop.getName());
             data.put("shopStatus", shop == null ? null : shop.getStatus());
         }
-        return R.ok(data);
+        return ApiResponse.ok(data);
     }
 
     @Operation(summary = "修改个人资料")
     @OperationLog("修改个人资料")
     @PutMapping("/profile")
-    public R<Void> updateProfile(@Valid @RequestBody ProfileDTO dto) {
+    public ApiResponse<Void> updateProfile(@Valid @RequestBody ProfileDTO dto) {
         authService.updateProfile(UserContext.getUserId(), dto);
-        return R.ok("资料已更新", null);
+        return ApiResponse.ok("资料已更新", null);
     }
 
     @Operation(summary = "修改密码")
     @OperationLog("修改密码")
     @PutMapping("/password")
-    public R<Void> changePassword(@Valid @RequestBody PasswordDTO dto) {
+    public ApiResponse<Void> changePassword(@Valid @RequestBody PasswordDTO dto) {
         authService.changePassword(UserContext.getUserId(), dto);
-        return R.ok("密码已修改", null);
+        return ApiResponse.ok("密码已修改", null);
     }
 
     @Operation(summary = "退出登录")
     @PostMapping("/logout")
-    public R<Void> logout() {
-        return R.ok("已退出登录", null);
+    public ApiResponse<Void> logout() {
+        return ApiResponse.ok("已退出登录", null);
     }
 }

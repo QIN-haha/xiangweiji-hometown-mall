@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 
 /**
  * 订单明细，下单时保存商品快照。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

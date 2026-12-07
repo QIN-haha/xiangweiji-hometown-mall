@@ -2,6 +2,8 @@ package com.xxgc.mall.common;
 
 /**
  * 角色常量。
+ *
+ * @author 秦建业
  */
 public final class RoleConst {
 

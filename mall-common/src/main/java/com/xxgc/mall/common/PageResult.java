@@ -7,6 +7,8 @@ import java.util.List;
 
 /**
  * 分页结果。
+ *
+ * @author 秦建业
  */
 @Data
 public class PageResult<T> implements Serializable {

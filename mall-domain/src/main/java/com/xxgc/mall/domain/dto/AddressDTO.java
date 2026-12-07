@@ -4,6 +4,11 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 收货地址的新增与修改参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class AddressDTO {
 
@@ -22,5 +27,5 @@ public class AddressDTO {
     @NotBlank(message = "请输入详细地址")
     private String detail;
 
-    private Integer isDefault = 0;
+    private Integer isDefault;
 }

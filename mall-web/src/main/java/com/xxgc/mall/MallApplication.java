@@ -6,6 +6,8 @@ import org.springframework.cache.annotation.EnableCaching;
 
 /**
  * 乡味集·家乡特色产品交易平台启动类。
+ *
+ * @author 秦建业
  */
 @SpringBootApplication(scanBasePackages = "com.xxgc.mall")
 @EnableCaching

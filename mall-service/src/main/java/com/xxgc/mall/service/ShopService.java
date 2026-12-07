@@ -33,6 +33,8 @@ import java.util.stream.Collectors;
 
 /**
  * 店铺入驻、资料维护与平台审核。
+ *
+ * @author 秦建业
  */
 @Service
 public class ShopService extends ServiceImpl<ShopMapper, Shop> {

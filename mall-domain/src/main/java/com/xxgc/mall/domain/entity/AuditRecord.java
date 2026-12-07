@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 审核记录，记录店铺入驻与商品上架的审核过程。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

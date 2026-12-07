@@ -22,6 +22,8 @@ import javax.annotation.Resource;
 
 /**
  * 注册、登录与当前用户信息。
+ *
+ * @author 秦建业
  */
 @Service
 public class AuthService extends ServiceImpl<SysUserMapper, SysUser> {

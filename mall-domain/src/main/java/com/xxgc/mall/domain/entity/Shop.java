@@ -9,6 +9,8 @@ import java.math.BigDecimal;
 
 /**
  * 商家店铺。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

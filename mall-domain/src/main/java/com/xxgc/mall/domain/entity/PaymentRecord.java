@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 
 /**
  * 支付流水。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

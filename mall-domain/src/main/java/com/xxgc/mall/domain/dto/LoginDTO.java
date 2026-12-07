@@ -4,6 +4,11 @@ import lombok.Data;
 
 import javax.validation.constraints.NotBlank;
 
+/**
+ * 登录请求参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class LoginDTO {
 

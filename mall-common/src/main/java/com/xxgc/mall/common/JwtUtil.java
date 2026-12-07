@@ -10,19 +10,25 @@ import java.util.Map;
 
 /**
  * JWT 工具类。
+ *
+ * @author 秦建业
  */
 public class JwtUtil {
 
     private static final String DEFAULT_SECRET = "xxgc-hometown-mall-secret-key-2026";
 
+    /** HS256 密钥的最小长度 */
+    private static final int MIN_SECRET_LENGTH = 32;
+
     private static volatile String secret = DEFAULT_SECRET;
+
     private static volatile long expireMillis = 8 * 60 * 60 * 1000L;
 
     private JwtUtil() {
     }
 
     public static void configure(String configuredSecret, long expireHours) {
-        if (configuredSecret == null || configuredSecret.trim().length() < 32) {
+        if (configuredSecret == null || configuredSecret.trim().length() < MIN_SECRET_LENGTH) {
             throw new IllegalArgumentException("JWT 密钥长度至少需要 32 个字符");
         }
         if (expireHours <= 0) {

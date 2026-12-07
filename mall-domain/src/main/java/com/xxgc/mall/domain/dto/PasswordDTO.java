@@ -5,6 +5,11 @@ import lombok.Data;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Size;
 
+/**
+ * 修改密码的请求参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class PasswordDTO {
 

@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 
 /**
  * MyBatis-Plus 分页与公共字段自动填充。
+ *
+ * @author 秦建业
  */
 @Configuration
 @MapperScan("com.xxgc.mall.domain.mapper")

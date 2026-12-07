@@ -8,6 +8,11 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 
+/**
+ * 商家新增或修改商品的提交参数
+ *
+ * @author 秦建业
+ */
 @Data
 public class ProductSaveDTO {
 
@@ -30,12 +35,12 @@ public class ProductSaveDTO {
     private BigDecimal originalPrice;
 
     @Min(value = 0, message = "库存不能为负数")
-    private Integer stock = 0;
+    private Integer stock;
 
-    private String unit = "份";
+    private String unit;
     private String origin;
     private String spec;
     private String description;
-    private Integer isHot = 0;
-    private Integer isNew = 1;
+    private Integer isHot;
+    private Integer isNew;
 }

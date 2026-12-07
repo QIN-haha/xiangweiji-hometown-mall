@@ -4,6 +4,11 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
+/**
+ * 购物车列表的展示对象
+ *
+ * @author 秦建业
+ */
 @Data
 public class CartVO {
 

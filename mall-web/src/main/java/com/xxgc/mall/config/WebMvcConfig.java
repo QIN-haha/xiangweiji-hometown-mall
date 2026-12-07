@@ -12,6 +12,8 @@ import javax.annotation.Resource;
 
 /**
  * 跨域配置与登录拦截器注册。
+ *
+ * @author 秦建业
  */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {

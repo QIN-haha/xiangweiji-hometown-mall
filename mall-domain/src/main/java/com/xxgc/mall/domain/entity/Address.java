@@ -7,6 +7,8 @@ import lombok.EqualsAndHashCode;
 
 /**
  * 收货地址。
+ *
+ * @author 秦建业
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

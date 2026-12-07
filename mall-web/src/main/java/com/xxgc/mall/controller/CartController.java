@@ -1,6 +1,6 @@
 package com.xxgc.mall.controller;
 
-import com.xxgc.mall.common.R;
+import com.xxgc.mall.common.ApiResponse;
 import com.xxgc.mall.common.UserContext;
 import com.xxgc.mall.domain.dto.CartAddDTO;
 import com.xxgc.mall.domain.vo.CartVO;
@@ -16,6 +16,8 @@ import java.util.Map;
 
 /**
  * 购物车接口。
+ *
+ * @author 秦建业
  */
 @Tag(name = "购物车")
 @RestController
@@ -26,34 +28,34 @@ public class CartController {
     private CartService cartService;
 
     @GetMapping
-    public R<List<CartVO>> list() {
-        return R.ok(cartService.list(UserContext.getUserId()));
+    public ApiResponse<List<CartVO>> list() {
+        return ApiResponse.ok(cartService.list(UserContext.getUserId()));
     }
 
     @OperationLog("加入购物车")
     @PostMapping
-    public R<Void> add(@Valid @RequestBody CartAddDTO dto) {
+    public ApiResponse<Void> add(@Valid @RequestBody CartAddDTO dto) {
         cartService.add(UserContext.getUserId(), dto.getProductId(), dto.getQuantity());
-        return R.ok("已加入购物车", null);
+        return ApiResponse.ok("已加入购物车", null);
     }
 
     @OperationLog("修改购物车")
     @PutMapping("/{id}")
-    public R<Void> update(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+    public ApiResponse<Void> update(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
         cartService.updateItem(UserContext.getUserId(), id, body.get("quantity"), body.get("checked"));
-        return R.ok();
+        return ApiResponse.ok();
     }
 
     @OperationLog("移除购物车商品")
     @DeleteMapping("/{id}")
-    public R<Void> remove(@PathVariable Long id) {
+    public ApiResponse<Void> remove(@PathVariable Long id) {
         cartService.removeItem(UserContext.getUserId(), id);
-        return R.ok("已移除", null);
+        return ApiResponse.ok("已移除", null);
     }
 
     @DeleteMapping
-    public R<Void> clear() {
+    public ApiResponse<Void> clear() {
         cartService.clear(UserContext.getUserId());
-        return R.ok("购物车已清空", null);
+        return ApiResponse.ok("购物车已清空", null);
     }
 }

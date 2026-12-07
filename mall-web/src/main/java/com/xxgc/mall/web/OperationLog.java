@@ -7,6 +7,8 @@ import java.lang.annotation.Target;
 
 /**
  * 标记需要写入操作日志的接口。
+ *
+ * @author 秦建业
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
