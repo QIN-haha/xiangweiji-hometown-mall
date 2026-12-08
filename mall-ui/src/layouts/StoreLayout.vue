@@ -77,12 +77,20 @@
 
     <nav class="main-nav">
       <div class="nav-inner">
-        <router-link to="/products" class="nav-item all">全部商品</router-link>
+        <router-link
+          to="/products"
+          class="nav-item all"
+          :class="{ active: allCategoryActive }"
+          :aria-current="allCategoryActive ? 'page' : undefined"
+          >全部商品</router-link
+        >
         <router-link
           v-for="cat in categories"
           :key="cat.id"
           :to="{ path: '/products', query: { categoryId: cat.id } }"
           class="nav-item"
+          :class="{ active: isCategoryActive(cat) }"
+          :aria-current="isCategoryActive(cat) ? 'page' : undefined"
         >
           {{ cat.name }}
         </router-link>
@@ -142,13 +150,25 @@ const keyword = ref("");
 const categories = ref([]);
 const hotWords = ["信阳毛尖", "道口烧鸡", "铁棍山药", "土蜂蜜"];
 
+const allCategoryActive = computed(
+  () => route.path === "/products" && !route.query.categoryId
+);
+
+function isCategoryActive(category) {
+  return (
+    route.path === "/products" &&
+    String(route.query.categoryId || "") === String(category.id)
+  );
+}
+
 const avatar = computed(() => {
   const profile = userStore.profile;
   return profile && profile.avatar ? profile.avatar : "/images/avatar/default.svg";
 });
 
 function doSearch() {
-  router.push({ path: "/products", query: keyword.value ? { keyword: keyword.value } : {} });
+  const value = keyword.value.trim();
+  router.push({ path: "/products", query: value ? { keyword: value } : {} });
 }
 
 function searchWord(word) {
@@ -414,7 +434,7 @@ watch(
 }
 
 .nav-item:hover,
-.nav-item.router-link-active {
+.nav-item.active {
   color: var(--wine);
 }
 

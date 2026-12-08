@@ -5,7 +5,10 @@
         :src="product.mainImage || '/images/product-placeholder.svg'"
         :alt="product.name"
         loading="lazy"
-        @error="applyImageFallback"
+        decoding="async"
+        :class="{ 'is-loaded': imageLoaded }"
+        @load="imageLoaded = true"
+        @error="onImageError"
       />
       <span v-if="product.isNew === 1" class="flag new">新品</span>
       <span v-else-if="product.isHot === 1" class="flag hot">热销</span>
@@ -26,6 +29,8 @@
 </template>
 
 <script setup>
+import { ref } from "vue";
+
 defineProps({
   product: {
     type: Object,
@@ -33,13 +38,16 @@ defineProps({
   },
 });
 
+const imageLoaded = ref(false);
+
 function formatPrice(value) {
   return Number(value || 0).toFixed(2);
 }
 
-function applyImageFallback(event) {
+function onImageError(event) {
   const image = event.target;
   const fallback = "/images/product-placeholder.svg";
+  imageLoaded.value = true;
   if (image.getAttribute("src") === fallback) return;
   image.src = fallback;
 }
@@ -81,7 +89,14 @@ function applyImageFallback(event) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.5s ease;
+  opacity: 0;
+  transition:
+    opacity 0.35s ease,
+    transform 0.5s ease;
+}
+
+.thumb img.is-loaded {
+  opacity: 1;
 }
 
 .product-card:hover .thumb img {

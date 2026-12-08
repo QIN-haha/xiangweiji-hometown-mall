@@ -142,8 +142,6 @@ async function load() {
   const requestId = ++listRequestId;
   loading.value = true;
   loadError.value = "";
-  products.value = [];
-  total.value = 0;
   try {
     const res = await productApi.page({
       keyword: query.keyword || undefined,

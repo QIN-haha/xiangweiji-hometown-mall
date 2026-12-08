@@ -17,6 +17,9 @@ uploads/
 *.log
 *.pid
 
+# Local working files
+work/
+
 # IDE and operating-system files
 .idea/
 .vscode/
