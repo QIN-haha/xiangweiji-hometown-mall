@@ -237,16 +237,30 @@
         </div>
         <div v-else class="restaurant-grid">
           <article
-            v-for="item in restaurantData.restaurants"
+            v-for="(item, index) in restaurantData.restaurants"
             :key="item.id || item.name"
             class="restaurant-card"
           >
             <div class="restaurant-media">
+              <span
+                v-if="
+                  item.photoUrl &&
+                  !failedPhotos[item.id || item.name] &&
+                  !loadedPhotos[photoKey(item)]
+                "
+                class="restaurant-shimmer"
+                aria-hidden="true"
+              ></span>
               <img
                 v-if="item.photoUrl && !failedPhotos[item.id || item.name]"
+                :key="photoKey(item) + '-' + item.photoUrl"
                 :src="item.photoUrl"
                 :alt="item.name + '餐厅环境'"
-                loading="lazy"
+                :class="{ 'is-loaded': loadedPhotos[photoKey(item)] }"
+                :loading="index < 4 ? 'eager' : 'lazy'"
+                :fetchpriority="index < 4 ? 'high' : 'auto'"
+                decoding="async"
+                @load="markPhotoLoaded(item)"
                 @error="markPhotoFailed(item)"
               />
               <div v-else class="restaurant-photo-fallback">
@@ -323,6 +337,7 @@ const restaurantData = reactive({
   restaurants: [],
 });
 const failedPhotos = reactive({});
+const loadedPhotos = reactive({});
 const regionOptions = ["全国", "华北", "东北", "华东", "华中", "华南", "西南", "西北"];
 let provinceRequestSequence = 0;
 
@@ -421,6 +436,7 @@ async function loadProvince(name) {
   restaurantData.message = "";
   restaurantData.status = "loading";
   Object.keys(failedPhotos).forEach((key) => delete failedPhotos[key]);
+  Object.keys(loadedPhotos).forEach((key) => delete loadedPhotos[key]);
 
   try {
     const [specialtyResult, restaurantResult] = await Promise.allSettled([
@@ -478,7 +494,15 @@ async function loadRestaurantsOnly() {
 }
 
 function markPhotoFailed(item) {
-  failedPhotos[item.id || item.name] = true;
+  failedPhotos[photoKey(item)] = true;
+}
+
+function photoKey(item) {
+  return item.id || item.name;
+}
+
+function markPhotoLoaded(item) {
+  loadedPhotos[photoKey(item)] = true;
 }
 
 function restaurantAddress(item) {
@@ -1156,12 +1180,37 @@ onMounted(loadProvinces);
   background: #ede4d5;
 }
 
+.restaurant-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #ece2d2 18%, #f8f1e5 40%, #ece2d2 62%);
+  background-size: 220% 100%;
+  animation: restaurant-shimmer 1.6s linear infinite;
+}
+
+@keyframes restaurant-shimmer {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
 .restaurant-media img {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-  transition: transform 0.4s ease;
+  opacity: 0;
+  position: relative;
+  transition:
+    opacity 0.35s ease,
+    transform 0.4s ease;
+}
+
+.restaurant-media img.is-loaded {
+  opacity: 1;
 }
 
 .restaurant-card:hover .restaurant-media img {
@@ -1570,7 +1619,8 @@ onMounted(loadProvinces);
   .skeleton-pill,
   .specialty-skeleton > span,
   .restaurant-skeleton .skeleton-photo,
-  .restaurant-skeleton > div span {
+  .restaurant-skeleton > div span,
+  .restaurant-shimmer {
     animation: none;
   }
 }

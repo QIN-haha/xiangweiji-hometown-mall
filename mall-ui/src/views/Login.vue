@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <div class="visual">
-      <img src="/images/products/hero.jpg" alt="家乡风物" />
+      <img src="/images/products/hero.webp" alt="家乡风物" />
       <div class="visual-mask"></div>
       <div class="visual-copy">
         <span class="seal">乡</span>

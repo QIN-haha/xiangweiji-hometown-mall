@@ -22,7 +22,7 @@
         <el-carousel-item v-for="banner in banners" :key="banner.id">
           <div class="slide">
             <img
-              :src="banner.image || '/images/products/hero.jpg'"
+              :src="webpImage(banner.image) || '/images/products/hero.webp'"
               :alt="banner.title"
               class="slide-img"
               @error="applyBannerFallback"
@@ -81,7 +81,7 @@
 
       <section class="story-block">
         <div class="story-left">
-          <img src="/images/products/field.jpg" alt="田间" @error="applyStoryFallback" />
+          <img src="/images/products/field.webp" alt="田间" @error="applyStoryFallback" />
           <div class="story-copy">
             <span class="eyebrow-light">一亩田 · 一张餐桌</span>
             <h2>合作社直连，<br />让好东西卖出好价钱</h2>
@@ -105,7 +105,7 @@
             class="shop-row"
           >
             <img
-              :src="shop.logo || '/images/products/shop.jpg'"
+              :src="webpImage(shop.logo) || '/images/products/shop.webp'"
               alt=""
               @error="applyShopFallback"
             />
@@ -144,6 +144,7 @@
 import { onMounted, ref } from "vue";
 import ProductCard from "../components/ProductCard.vue";
 import { productApi } from "../api";
+import { webpImage } from "../utils/image";
 
 const banners = ref([]);
 const categories = ref([]);
@@ -202,7 +203,7 @@ async function load() {
 
 function applyBannerFallback(event) {
   const image = event.target;
-  const fallback = "/images/products/hero.jpg";
+  const fallback = "/images/products/hero.webp";
   if (image.getAttribute("src") === fallback) return;
   image.src = fallback;
 }
@@ -216,7 +217,7 @@ function applyStoryFallback(event) {
 
 function applyShopFallback(event) {
   const image = event.target;
-  const fallback = "/images/products/shop.jpg";
+  const fallback = "/images/products/shop.webp";
   if (image.getAttribute("src") === fallback) return;
   image.src = fallback;
 }

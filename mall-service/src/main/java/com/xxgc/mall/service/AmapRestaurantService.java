@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,6 +48,8 @@ public class AmapRestaurantService {
     private static final int DISPLAY_SIZE = 20;
     private static final int MAX_PAGES = 3;
     private static final long CACHE_TTL_MS = 10 * 60 * 1000L;
+    private static final String AMAP_PHOTO_PROCESS =
+            "image/resize,m_fill,w_640,h_420/quality,q_76/format,webp";
     private static final DateTimeFormatter TIME_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -163,8 +166,20 @@ public class AmapRestaurantService {
         }
         String url = photos.getJSONObject(0).getStr("url");
         if (StringUtils.hasText(url)) {
-            item.setPhotoUrl(url.replaceFirst("^http://", "https://"));
+            item.setPhotoUrl(optimizePhotoUrl(url));
         }
+    }
+
+    private String optimizePhotoUrl(String url) {
+        String secureUrl = url.replaceFirst("^http://", "https://").trim();
+        String lowerUrl = secureUrl.toLowerCase(Locale.ROOT);
+        boolean amapPhotoHost = lowerUrl.startsWith("https://aos-comment.amap.com/")
+                || lowerUrl.startsWith("https://store.is.autonavi.com/");
+        if (!amapPhotoHost) {
+            return secureUrl;
+        }
+        String separator = secureUrl.contains("?") ? "&" : "?";
+        return secureUrl + separator + "x-oss-process=" + AMAP_PHOTO_PROCESS;
     }
 
     private List<String> splitTags(String value) {

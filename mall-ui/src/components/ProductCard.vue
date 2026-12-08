@@ -2,7 +2,7 @@
   <router-link :to="'/product/' + product.id" class="product-card">
     <div class="thumb">
       <img
-        :src="product.mainImage || '/images/product-placeholder.svg'"
+        :src="webpImage(product.mainImage) || '/images/product-placeholder.svg'"
         :alt="product.name"
         loading="lazy"
         decoding="async"
@@ -30,8 +30,9 @@
 
 <script setup>
 import { ref } from "vue";
+import { webpImage } from "../utils/image";
 
-defineProps({
+const props = defineProps({
   product: {
     type: Object,
     required: true,
@@ -49,6 +50,11 @@ function onImageError(event) {
   const fallback = "/images/product-placeholder.svg";
   imageLoaded.value = true;
   if (image.getAttribute("src") === fallback) return;
+  const original = props.product.mainImage;
+  if (original && /\.webp(\?|$)/i.test(image.getAttribute("src"))) {
+    image.src = original;
+    return;
+  }
   image.src = fallback;
 }
 </script>

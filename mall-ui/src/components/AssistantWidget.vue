@@ -8,14 +8,19 @@
       aria-label="打开乡味小助手"
       @click="openAssistant"
     >
-      <span class="launcher-icon"
-        ><el-icon :size="22"><ChatDotRound /></el-icon
-      ></span>
-      <span class="launcher-copy">
+      <span class="launcher-bubble">
+        <span class="launcher-eyebrow"><i></i>AI 寻味伙伴</span>
         <strong>问乡味</strong>
-        <small>特产 · 饭店 · 路线</small>
+        <small>特产、饭店、路线，都可以问我</small>
+        <span class="launcher-action"
+          >点我聊聊<el-icon :size="12"><Right /></el-icon
+        ></span>
       </span>
-      <i class="launcher-pulse"></i>
+      <span class="launcher-companion">
+        <i class="launcher-glow"></i>
+        <PixelCompanion :animated="!open" />
+        <span class="launcher-name">乡味小助手</span>
+      </span>
     </button>
 
     <transition name="assistant-pop">
@@ -29,11 +34,11 @@
       >
         <header class="assistant-header">
           <div class="assistant-avatar">
-            <el-icon :size="22"><ChatLineRound /></el-icon>
+            <PixelCompanion />
           </div>
           <div class="assistant-heading">
             <div class="assistant-title-row">
-              <h2 id="assistant-title">乡味小助手</h2>
+              <h2 id="assistant-title">乡味智能伙伴</h2>
               <span
                 v-if="modeLabel"
                 class="mode-badge"
@@ -42,7 +47,7 @@
                 {{ modeLabel }}
               </span>
             </div>
-            <p>聊聊地方风物、餐馆与半日路线</p>
+            <p>地方风物、地道餐馆和半日路线，问我就行</p>
           </div>
           <button
             type="button"
@@ -151,6 +156,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { assistantApi, regionalApi } from "../api";
+import PixelCompanion from "./PixelCompanion.vue";
 
 const route = useRoute();
 const open = ref(false);
@@ -342,78 +348,158 @@ onBeforeUnmount(() => {
 
 .assistant-launcher {
   position: fixed;
-  right: 24px;
-  bottom: 26px;
+  right: 22px;
+  bottom: 18px;
   z-index: 75;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px;
-  padding: 8px 15px 8px 8px;
-  border: 1px solid rgba(255, 250, 239, 0.25);
-  border-radius: 999px;
-  color: #fbf6ea;
-  background: linear-gradient(135deg, #34553f, #732d29);
-  box-shadow: 0 12px 30px rgba(52, 43, 31, 0.3);
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
   font: inherit;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.launcher-bubble {
+  position: relative;
+  width: 190px;
+  margin-bottom: 20px;
+  padding: 13px 15px 12px;
+  border: 1px solid rgba(235, 220, 195, 0.92);
+  border-radius: 20px 20px 5px 20px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 92% 8%, rgba(234, 192, 116, 0.18), transparent 34%), #fffdf8;
+  box-shadow: 0 15px 38px rgba(61, 45, 29, 0.2);
+  text-align: left;
+  animation: launcher-breathe 4.8s ease-in-out infinite;
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
 
-.assistant-launcher:hover {
-  box-shadow: 0 16px 36px rgba(52, 43, 31, 0.36);
-  transform: translateY(-2px);
+.launcher-bubble::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  bottom: 8px;
+  width: 14px;
+  height: 14px;
+  border-right: 1px solid rgba(235, 220, 195, 0.92);
+  border-bottom: 1px solid rgba(235, 220, 195, 0.92);
+  background: #fffdf8;
+  transform: rotate(-45deg);
 }
 
-.launcher-icon {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--wine);
-  background: #f8eedb;
-}
-
-.launcher-copy {
+.launcher-eyebrow {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.2;
+  align-items: center;
+  gap: 6px;
+  color: #5f745f;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-.launcher-copy strong {
+.launcher-eyebrow i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #48a76b;
+  box-shadow: 0 0 0 3px rgba(72, 167, 107, 0.12);
+}
+
+.launcher-bubble strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--wine);
   font-family: var(--serif);
-  font-size: 14px;
+  font-size: 21px;
+  line-height: 1.08;
   letter-spacing: 0.08em;
 }
 
-.launcher-copy small {
-  margin-top: 3px;
-  color: rgba(251, 246, 234, 0.7);
-  font-size: 9.5px;
+.launcher-bubble small {
+  display: block;
+  margin-top: 5px;
+  color: #7e7366;
+  font-size: 10px;
+  line-height: 1.45;
 }
 
-.launcher-pulse {
+.launcher-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 9px;
+  color: #405b47;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.launcher-companion {
+  position: relative;
+  width: 108px;
+  flex: 0 0 auto;
+  transform-origin: 50% 100%;
+  transition: transform 0.24s ease;
+}
+
+.launcher-glow {
   position: absolute;
-  right: 6px;
-  top: 6px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  left: 50%;
+  top: 54%;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
-  background: #efbd63;
+  background: radial-gradient(circle, rgba(103, 130, 255, 0.28), transparent 68%);
+  transform: translate(-50%, -50%);
+  animation: companion-glow 3.6s ease-in-out infinite;
+}
+
+.launcher-name {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  z-index: 1;
+  min-width: 88px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 247, 230, 0.18);
+  border-radius: 999px;
+  color: #fff8e8;
+  background: rgba(52, 68, 125, 0.92);
+  box-shadow: 0 7px 18px rgba(39, 47, 99, 0.28);
+  font-family: var(--serif);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.assistant-launcher:hover .launcher-companion {
+  transform: translateY(-3px) scale(1.025);
+}
+
+.assistant-launcher:hover .launcher-bubble {
+  box-shadow: 0 19px 44px rgba(61, 45, 29, 0.25);
+  transform: translateY(-2px);
+}
+
+.assistant-launcher:hover .launcher-action {
+  color: var(--wine);
 }
 
 .assistant-panel {
   position: fixed;
   right: 24px;
-  bottom: 96px;
+  bottom: 24px;
   z-index: 85;
   width: min(390px, calc(100vw - 32px));
-  height: min(650px, calc(100vh - 130px));
+  height: min(680px, calc(100vh - 48px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -451,15 +537,19 @@ onBeforeUnmount(() => {
 .assistant-avatar {
   position: relative;
   z-index: 1;
-  width: 43px;
-  height: 43px;
+  width: 48px;
+  height: 53px;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
   border: 1px solid rgba(255, 247, 231, 0.22);
   border-radius: 14px;
-  color: #f1d7a7;
   background: rgba(255, 255, 255, 0.1);
+}
+
+.assistant-avatar :deep(.pixel-companion) {
+  width: 39px;
+  filter: drop-shadow(0 5px 8px rgba(17, 25, 69, 0.25));
 }
 
 .assistant-heading {
@@ -763,20 +853,70 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes launcher-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes companion-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
 @media (max-width: 720px) {
   .assistant-launcher {
-    right: 15px;
-    bottom: 16px;
-    padding: 7px;
+    right: 10px;
+    bottom: 12px;
+    gap: 4px;
   }
 
-  .launcher-icon {
-    width: 43px;
-    height: 43px;
+  .launcher-bubble {
+    width: 136px;
+    margin-bottom: 14px;
+    padding: 10px 12px 11px;
+    border-radius: 16px 16px 4px 16px;
   }
 
-  .launcher-copy {
+  .launcher-eyebrow,
+  .launcher-bubble small {
     display: none;
+  }
+
+  .launcher-bubble strong {
+    margin-top: 0;
+    font-size: 17px;
+  }
+
+  .launcher-action {
+    margin-top: 5px;
+    font-size: 9px;
+  }
+
+  .launcher-companion {
+    width: 82px;
+  }
+
+  .launcher-name {
+    min-width: 76px;
+    padding: 3px 7px;
+    font-size: 8px;
+  }
+
+  .launcher-glow {
+    width: 64px;
+    height: 64px;
   }
 
   .assistant-panel {
@@ -810,15 +950,21 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .assistant-launcher,
   .assistant-pop-enter-active,
-  .assistant-pop-leave-active {
+  .assistant-pop-leave-active,
+  .launcher-bubble,
+  .launcher-companion {
     transition: none;
   }
 
-  .assistant-launcher:hover {
+  .assistant-launcher:hover,
+  .assistant-launcher:hover .launcher-bubble,
+  .assistant-launcher:hover .launcher-companion {
     transform: none;
   }
 
-  .typing-bubble i {
+  .typing-bubble i,
+  .launcher-bubble,
+  .launcher-glow {
     animation: none;
   }
 }

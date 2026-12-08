@@ -82,7 +82,7 @@
             </div>
             <div v-for="item in group.items" :key="item.productId" class="item-row">
               <img
-                :src="item.mainImage || '/images/product-placeholder.svg'"
+                :src="webpImage(item.mainImage) || '/images/product-placeholder.svg'"
                 alt=""
                 loading="lazy"
                 @error="applyImageFallback"
@@ -188,6 +188,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Check, Plus, Shop } from "@element-plus/icons-vue";
 import { addressApi, cartApi, orderApi, productApi } from "../api";
+import { webpImage } from "../utils/image";
 import { useCartStore } from "../store/cart";
 
 const route = useRoute();

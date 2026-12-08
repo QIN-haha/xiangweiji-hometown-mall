@@ -2,7 +2,7 @@
   <div class="shop-page" v-loading="loading">
     <section v-if="shop.id" class="shop-hero">
       <img
-        :src="shop.logo || '/images/products/shop.jpg'"
+        :src="webpImage(shop.logo) || '/images/products/shop.webp'"
         alt=""
         class="shop-logo"
         @error="applyShopFallback"
@@ -83,6 +83,7 @@ import { useRoute } from "vue-router";
 import { Location, Phone, Shop, Van } from "@element-plus/icons-vue";
 import ProductCard from "../components/ProductCard.vue";
 import { productApi } from "../api";
+import { webpImage } from "../utils/image";
 
 const route = useRoute();
 const shop = ref({});
@@ -100,7 +101,7 @@ const ratingText = computed(() => {
 
 function applyShopFallback(event) {
   const image = event.target;
-  const fallback = "/images/products/shop.jpg";
+  const fallback = "/images/products/shop.webp";
   if (image.getAttribute("src") === fallback) return;
   image.src = fallback;
 }

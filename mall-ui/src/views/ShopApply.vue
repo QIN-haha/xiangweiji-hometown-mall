@@ -20,7 +20,7 @@
         </div>
       </div>
       <div class="hero-image">
-        <img src="/images/products/embroidered-fan.jpg" alt="汴绣团扇" />
+        <img src="/images/products/embroidered-fan.webp" alt="汴绣团扇" />
       </div>
     </section>
 

@@ -255,6 +255,7 @@ import {
   Phone,
 } from "@element-plus/icons-vue";
 import { cartApi, favoriteApi, productApi } from "../api";
+import { webpImage } from "../utils/image";
 import { useCartStore } from "../store/cart";
 import { useUserStore } from "../store/user";
 
@@ -306,7 +307,7 @@ function money(value) {
 }
 
 function resolveImage(value) {
-  return value || fallbackImage;
+  return webpImage(value) || fallbackImage;
 }
 
 function applyImageFallback(event) {

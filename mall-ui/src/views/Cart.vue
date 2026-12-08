@@ -40,7 +40,7 @@
                 @change="(val) => toggleChecked(item, val)"
               />
               <img
-                :src="item.mainImage || fallbackImage"
+                :src="webpImage(item.mainImage) || fallbackImage"
                 alt=""
                 class="row-img"
                 loading="lazy"
@@ -124,6 +124,7 @@ import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
 import { Shop } from "@element-plus/icons-vue";
 import { cartApi } from "../api";
+import { webpImage } from "../utils/image";
 import { useCartStore } from "../store/cart";
 
 const router = useRouter();
