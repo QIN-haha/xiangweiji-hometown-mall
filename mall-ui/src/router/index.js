@@ -6,6 +6,11 @@ const routes = [
     component: () => import("../layouts/StoreLayout.vue"),
     children: [
       { path: "", name: "home", component: () => import("../views/Home.vue") },
+      {
+        path: "regional",
+        name: "regional",
+        component: () => import("../views/RegionalExplore.vue"),
+      },
       { path: "products", name: "products", component: () => import("../views/ProductList.vue") },
       {
         path: "product/:id",

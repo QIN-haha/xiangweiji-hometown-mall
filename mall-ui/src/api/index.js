@@ -22,6 +22,16 @@ export const productApi = {
   reviews: (id, params) => request.get("/products/" + id + "/reviews", { params }),
 };
 
+export const regionalApi = {
+  provinces: () => request.get("/regional/provinces"),
+  specialties: (province) => request.get("/regional/specialties", { params: { province } }),
+  restaurants: (province) => request.get("/regional/restaurants", { params: { province } }),
+};
+
+export const assistantApi = {
+  chat: (data) => request.post("/assistant/chat", data, { timeout: 30000 }),
+};
+
 export const cartApi = {
   list: () => request.get("/cart"),
   add: (data) => request.post("/cart", data),

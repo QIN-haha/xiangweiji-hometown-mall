@@ -78,6 +78,13 @@
     <nav class="main-nav">
       <div class="nav-inner">
         <router-link
+          to="/regional"
+          class="nav-item map-entry"
+          :class="{ active: route.path === '/regional' }"
+          :aria-current="route.path === '/regional' ? 'page' : undefined"
+          >寻味地图</router-link
+        >
+        <router-link
           to="/products"
           class="nav-item all"
           :class="{ active: allCategoryActive }"
@@ -131,6 +138,7 @@
         乡味集 · 家乡特色产品交易平台　|　课程设计演示项目，数据均为演示数据
       </div>
     </footer>
+    <AssistantWidget />
   </div>
 </template>
 
@@ -138,6 +146,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { productApi } from "../api";
+import AssistantWidget from "../components/AssistantWidget.vue";
 import { useCartStore } from "../store/cart";
 import { useUserStore } from "../store/user";
 
@@ -150,15 +159,10 @@ const keyword = ref("");
 const categories = ref([]);
 const hotWords = ["信阳毛尖", "道口烧鸡", "铁棍山药", "土蜂蜜"];
 
-const allCategoryActive = computed(
-  () => route.path === "/products" && !route.query.categoryId
-);
+const allCategoryActive = computed(() => route.path === "/products" && !route.query.categoryId);
 
 function isCategoryActive(category) {
-  return (
-    route.path === "/products" &&
-    String(route.query.categoryId || "") === String(category.id)
-  );
+  return route.path === "/products" && String(route.query.categoryId || "") === String(category.id);
 }
 
 const avatar = computed(() => {
@@ -443,6 +447,25 @@ watch(
   color: var(--ink);
 }
 
+.nav-item.map-entry {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.nav-item.map-entry::after {
+  content: "NEW";
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-family: var(--sans);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: 2px;
+}
+
 .store-main {
   flex: 1;
 }
@@ -561,6 +584,10 @@ watch(
 
   .nav-item {
     padding: 11px 12px;
+  }
+
+  .nav-item.map-entry::after {
+    display: none;
   }
 
   .footer-inner {
