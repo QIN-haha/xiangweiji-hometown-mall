@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.HashSet;
 import java.util.List;
@@ -19,7 +20,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,6 +99,23 @@ class RegionalApiTest {
         assertThat(answer.path("data").path("mode").asText()).isEqualTo("local");
         assertThat(answer.path("data").path("answer").asText()).contains("智能助手尚未配置");
         assertThat(answer.path("data").path("suggestions")).hasSize(3);
+    }
+
+    @Test
+    void assistantStreamStartsImmediatelyAndFallsBackWithoutExternalKeys() throws Exception {
+        MvcResult started = mockMvc.perform(post("/api/assistant/chat/stream")
+                        .accept(MediaType.TEXT_EVENT_STREAM)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"province\":\"河南\",\"message\":\"推荐几种河南特产\"}"))
+                .andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        MvcResult completed = mockMvc.perform(asyncDispatch(started))
+                .andExpect(status().isOk())
+                .andReturn();
+        String content = completed.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(content).contains("event:meta", "event:fallback", "智能助手尚未配置");
     }
 
     private JsonNode read(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder)

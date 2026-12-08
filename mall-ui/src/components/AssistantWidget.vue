@@ -87,7 +87,12 @@
           </el-select>
         </div>
 
-        <div ref="messagesRef" class="assistant-messages" aria-live="polite">
+        <div
+          ref="messagesRef"
+          class="assistant-messages"
+          aria-live="polite"
+          @scroll="handleMessagesScroll"
+        >
           <div
             v-for="(message, index) in messages"
             :key="message.id || index"
@@ -98,7 +103,10 @@
               >乡</span
             >
             <div class="message-stack">
-              <div class="message-bubble">{{ formatAnswer(message) }}</div>
+              <div class="message-bubble">
+                {{ formatAnswer(message)
+                }}<span v-if="message.streaming" class="stream-caret" aria-hidden="true"></span>
+              </div>
               <span
                 v-if="message.role === 'assistant' && message.mode"
                 class="message-note"
@@ -109,9 +117,12 @@
             </div>
           </div>
 
-          <div v-if="sending" class="message-row assistant">
+          <div v-if="waitingForFirstToken" class="message-row assistant">
             <span class="message-avatar" aria-hidden="true">乡</span>
-            <div class="typing-bubble" aria-label="正在思考"><i></i><i></i><i></i></div>
+            <div class="typing-bubble" :class="{ 'with-hint': pendingHint }" aria-label="正在思考">
+              <span v-if="pendingHint" class="typing-hint">{{ pendingHint }}</span>
+              <span class="typing-dots"><i></i><i></i><i></i></span>
+            </div>
           </div>
         </div>
 
@@ -182,11 +193,19 @@ const messagesRef = ref(null);
 const launcherPosition = ref({ right: 22, bottom: 18 });
 const dragging = ref(false);
 const panelPlacement = ref({ "align-left": false, "align-top": false });
+const streamingMessageId = ref(null);
+const pendingHint = ref("");
 let messageId = 0;
 let previousBodyOverflow = "";
 let dragState = null;
 let suppressLauncherClick = false;
 let suppressClickTimer = 0;
+let streamController = null;
+let streamRequestId = 0;
+let streamQueue = "";
+let streamPumpTimer = 0;
+let autoScrollMessages = true;
+const prefetchedProvinces = new Set();
 
 const POSITION_KEY = "hometown-assistant-position-v2";
 
@@ -202,6 +221,8 @@ const modeLabel = computed(() => {
   if (!lastAnswer) return "";
   return lastAnswer.mode === "ai" ? "AI 在线" : "本地精选";
 });
+
+const waitingForFirstToken = computed(() => sending.value && streamingMessageId.value === null);
 
 function formatAnswer(message) {
   if (message.role !== "assistant") return message.text;
@@ -366,17 +387,25 @@ async function openAssistant() {
   open.value = true;
   lockPage();
   await ensureProvinces();
+  prefetchRestaurants(province.value);
   await nextTick();
   if (inputRef.value && typeof inputRef.value.focus === "function") inputRef.value.focus();
-  scrollToBottom();
+  scrollToBottom(true);
 }
 
 function closeAssistant() {
+  if (sending.value) stopStreaming();
   open.value = false;
   unlockPage();
   nextTick(() => {
     if (launcherRef.value) launcherRef.value.focus();
   });
+}
+
+function prefetchRestaurants(name) {
+  if (!name || prefetchedProvinces.has(name)) return;
+  prefetchedProvinces.add(name);
+  regionalApi.restaurants(name).catch(() => {});
 }
 
 async function ensureProvinces() {
@@ -405,32 +434,211 @@ async function sendMessage() {
   question.value = "";
   messages.value.push(makeMessage("user", text));
   sending.value = true;
-  await scrollToBottom();
+  pendingHint.value = "";
+  autoScrollMessages = true;
+  streamingMessageId.value = null;
+  streamQueue = "";
+  await scrollToBottom(true);
+
+  const requestId = ++streamRequestId;
+  const controller = new AbortController();
+  streamController = controller;
+  let finalEvent = null;
+  let metaSuggestions = null;
   try {
-    const response = await assistantApi.chat({ province: province.value, message: text });
-    const data = response.data || {};
-    messages.value.push(
-      makeMessage("assistant", data.answer || "暂时没有拿到回答，请换个问法再试一次。", {
-        mode: data.mode || "local",
-      })
+    const response = await assistantApi.streamChat(
+      { province: province.value, message: text },
+      controller.signal
     );
-    if (data.suggestions && data.suggestions.length) {
-      suggestions.value = data.suggestions;
-    } else {
-      suggestions.value = defaultSuggestions(province.value);
+    if (!response.ok) {
+      throw new Error("流式回答请求失败：HTTP " + response.status);
     }
+    if (!response.body) {
+      throw new Error("浏览器未收到流式回答");
+    }
+
+    await readEventStream(response.body, (eventName, data) => {
+      if (requestId !== streamRequestId) return;
+      if (eventName === "meta") {
+        if (data?.hint) pendingHint.value = String(data.hint);
+        if (Array.isArray(data?.suggestions) && data.suggestions.length) {
+          metaSuggestions = data.suggestions;
+        }
+        return;
+      }
+      if (eventName === "delta") {
+        ensureStreamingMessage();
+        enqueueStreamText(String(data?.text || ""));
+        return;
+      }
+      if (eventName === "done" || eventName === "fallback" || eventName === "error") {
+        finalEvent = { kind: eventName, data: data || {} };
+      }
+    });
+
+    if (requestId !== streamRequestId) return;
+    if (!finalEvent) {
+      throw new Error("流式回答提前结束");
+    }
+
+    if (finalEvent.kind === "fallback") {
+      clearStreamPump();
+      const message = ensureStreamingMessage();
+      message.text = "";
+      message.mode = finalEvent.data.mode || "local";
+      enqueueStreamText(String(finalEvent.data.answer || "暂时没有拿到回答，请换个问法再试一次。"));
+    }
+
+    await waitForStreamBuffer();
+    if (requestId !== streamRequestId) return;
+    finishStreamMessage(finalEvent, metaSuggestions);
   } catch (error) {
-    messages.value.push(
-      makeMessage(
-        "assistant",
-        "刚才没有连上寻味服务。你可以稍后再问一次，或者先到寻味地图页查看十种特产和餐厅。",
-        { mode: "local" }
-      )
-    );
+    if (error?.name === "AbortError" || requestId !== streamRequestId) return;
+    clearStreamPump();
+    const message = ensureStreamingMessage();
+    const notice =
+      "刚才没有连上寻味服务。你可以稍后再问一次，或者先到寻味地图页查看十种特产和餐厅。";
+    if (message.text.trim()) {
+      message.text += "\n\n（" + notice + "）";
+      message.mode = "ai";
+    } else {
+      message.text = notice;
+      message.mode = "local";
+    }
+    suggestions.value = defaultSuggestions(province.value);
   } finally {
-    sending.value = false;
-    await scrollToBottom();
+    if (requestId === streamRequestId) {
+      const message = currentStreamingMessage();
+      if (message) message.streaming = false;
+      sending.value = false;
+      pendingHint.value = "";
+      streamingMessageId.value = null;
+      streamController = null;
+      scrollToBottom(true);
+    }
   }
+}
+
+function ensureStreamingMessage() {
+  const current = currentStreamingMessage();
+  if (current) return current;
+  const message = makeMessage("assistant", "", { mode: "", streaming: true });
+  messages.value.push(message);
+  streamingMessageId.value = message.id;
+  scrollToBottom(true);
+  return message;
+}
+
+function currentStreamingMessage() {
+  if (streamingMessageId.value === null) return null;
+  return messages.value.find((message) => message.id === streamingMessageId.value) || null;
+}
+
+function enqueueStreamText(text) {
+  if (!text) return;
+  streamQueue += text;
+  if (!streamPumpTimer) pumpStreamText();
+}
+
+function pumpStreamText() {
+  streamPumpTimer = 0;
+  if (!streamQueue) return;
+  const message = currentStreamingMessage();
+  if (!message) {
+    streamQueue = "";
+    return;
+  }
+  const queueLength = streamQueue.length;
+  const take = queueLength > 120 ? 12 : queueLength > 48 ? 6 : queueLength > 16 ? 3 : 2;
+  message.text += streamQueue.slice(0, take);
+  streamQueue = streamQueue.slice(take);
+  if (autoScrollMessages) scrollToBottom(false);
+  streamPumpTimer = window.setTimeout(pumpStreamText, take >= 6 ? 16 : 24);
+}
+
+function waitForStreamBuffer() {
+  if (!streamQueue && !streamPumpTimer) return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!streamQueue && !streamPumpTimer) resolve();
+      else window.setTimeout(check, 24);
+    };
+    check();
+  });
+}
+
+function clearStreamPump() {
+  window.clearTimeout(streamPumpTimer);
+  streamPumpTimer = 0;
+  streamQueue = "";
+}
+
+function finishStreamMessage(finalEvent, metaSuggestions) {
+  const message = ensureStreamingMessage();
+  if (finalEvent.kind === "done") {
+    const answer = String(finalEvent.data.answer || "").trim();
+    if (answer) message.text = answer;
+    message.mode = finalEvent.data.mode || "ai";
+  } else if (finalEvent.kind === "error") {
+    const notice = finalEvent.data.message || "流式回答连接中断，请稍后重试";
+    message.text = message.text.trim() ? message.text + "\n\n（" + notice + "）" : notice;
+    message.mode = "local";
+  }
+  const nextSuggestions = finalEvent.data.suggestions || metaSuggestions;
+  suggestions.value =
+    Array.isArray(nextSuggestions) && nextSuggestions.length
+      ? nextSuggestions
+      : defaultSuggestions(province.value);
+}
+
+function stopStreaming() {
+  streamRequestId += 1;
+  if (streamController) streamController.abort();
+  streamController = null;
+  clearStreamPump();
+  const message = currentStreamingMessage();
+  if (message) message.streaming = false;
+  sending.value = false;
+  streamingMessageId.value = null;
+}
+
+async function readEventStream(stream, onEvent) {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    buffer = buffer.replace(/\r\n/g, "\n");
+    let boundary = buffer.indexOf("\n\n");
+    while (boundary >= 0) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      dispatchEventBlock(block, onEvent);
+      boundary = buffer.indexOf("\n\n");
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) dispatchEventBlock(buffer, onEvent);
+}
+
+function dispatchEventBlock(block, onEvent) {
+  let eventName = "message";
+  const dataLines = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) eventName = line.slice(6).trim();
+    else if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+  }
+  if (!dataLines.length) return;
+  const raw = dataLines.join("\n");
+  let data = raw;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    // Plain-text events still flow through the same renderer.
+  }
+  onEvent(eventName, data);
 }
 
 function askSuggestion(suggestion) {
@@ -439,9 +647,17 @@ function askSuggestion(suggestion) {
   sendMessage();
 }
 
-async function scrollToBottom() {
+async function scrollToBottom(force = false) {
   await nextTick();
-  if (messagesRef.value) messagesRef.value.scrollTop = messagesRef.value.scrollHeight;
+  if (messagesRef.value && (force || autoScrollMessages)) {
+    messagesRef.value.scrollTop = messagesRef.value.scrollHeight;
+  }
+}
+
+function handleMessagesScroll() {
+  const element = messagesRef.value;
+  if (!element) return;
+  autoScrollMessages = element.scrollHeight - element.scrollTop - element.clientHeight < 48;
 }
 
 function applyProvinceFromRoute() {
@@ -458,7 +674,7 @@ function applyProvinceFromRoute() {
 }
 
 function handleKeydown(event) {
-  if (event.key === "Escape" && open.value && !sending.value) closeAssistant();
+  if (event.key === "Escape" && open.value) closeAssistant();
 }
 
 watch(
@@ -469,6 +685,7 @@ watch(
 watch(province, (name, previous) => {
   if (!name || name === previous) return;
   suggestions.value = defaultSuggestions(name);
+  if (open.value) prefetchRestaurants(name);
 });
 
 onMounted(() => {
@@ -479,6 +696,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  if (sending.value) stopStreaming();
   window.clearTimeout(suppressClickTimer);
   document.removeEventListener("keydown", handleKeydown);
   window.removeEventListener("resize", handleWindowResize);
@@ -857,6 +1075,17 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 
+.stream-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1em;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--wine);
+  vertical-align: -0.12em;
+  animation: stream-caret 0.9s steps(2, end) infinite;
+}
+
 .message-row.user .message-bubble {
   color: #fff9ed;
   border-color: var(--wine);
@@ -879,15 +1108,30 @@ onBeforeUnmount(() => {
 .typing-bubble {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 36px;
-  padding: 0 13px;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 13px;
   border: 1px solid var(--line);
   border-radius: 5px 13px 13px 13px;
   background: #fffdf8;
 }
 
-.typing-bubble i {
+.typing-hint {
+  color: #8d8375;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
+}
+
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 12px;
+}
+
+.typing-dots i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -895,11 +1139,11 @@ onBeforeUnmount(() => {
   animation: typing 1.1s ease-in-out infinite;
 }
 
-.typing-bubble i:nth-child(2) {
+.typing-dots i:nth-child(2) {
   animation-delay: 0.16s;
 }
 
-.typing-bubble i:nth-child(3) {
+.typing-dots i:nth-child(3) {
   animation-delay: 0.32s;
 }
 
@@ -1018,6 +1262,17 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes stream-caret {
+  0%,
+  48% {
+    opacity: 1;
+  }
+  49%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
 @keyframes companion-glow {
   0%,
   100% {
@@ -1107,6 +1362,7 @@ onBeforeUnmount(() => {
   }
 
   .typing-bubble i,
+  .stream-caret,
   .launcher-glow {
     animation: none;
   }

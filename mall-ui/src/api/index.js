@@ -30,6 +30,17 @@ export const regionalApi = {
 
 export const assistantApi = {
   chat: (data) => request.post("/assistant/chat", data, { timeout: 30000 }),
+  streamChat: (data, signal) => {
+    const token = localStorage.getItem("mall_token");
+    const headers = { "Content-Type": "application/json", Accept: "text/event-stream" };
+    if (token) headers.Authorization = "Bearer " + token;
+    return fetch("/api/assistant/chat/stream", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(data),
+      signal,
+    });
+  },
 };
 
 export const cartApi = {

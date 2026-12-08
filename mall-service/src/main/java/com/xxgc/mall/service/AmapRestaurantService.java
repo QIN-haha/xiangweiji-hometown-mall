@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import javax.annotation.PreDestroy;
 import java.net.URLEncoder;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
@@ -54,12 +58,71 @@ public class AmapRestaurantService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final Map<String, CachedRestaurants> cache = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<RestaurantResult>> inFlight =
+            new ConcurrentHashMap<>();
+    private final ExecutorService refreshExecutor = Executors.newFixedThreadPool(2, task -> {
+        Thread thread = new Thread(task, "amap-restaurant-refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Value("${mall.amap.key:}")
     private String amapKey;
 
     @Value("${mall.amap.timeout-seconds:10}")
     private int timeoutSeconds;
+
+    /**
+     * 返回仍在有效期内的餐厅缓存，供智能助手首字路径直接使用。
+     */
+    public RestaurantResult cached(ProvinceCatalog province) {
+        CachedRestaurants cached = cache.get(province.getName());
+        if (cached == null
+                || System.currentTimeMillis() - cached.createdAt >= CACHE_TTL_MS) {
+            return null;
+        }
+        return cached.result;
+    }
+
+    /**
+     * 同一省份只发起一次后台查询，避免连续提问重复访问高德。
+     */
+    public CompletableFuture<RestaurantResult> searchAsync(ProvinceCatalog province) {
+        RestaurantResult cached = cached(province);
+        if (cached != null) {
+            return CompletableFuture.completedFuture(cached);
+        }
+        CompletableFuture<RestaurantResult> query = new CompletableFuture<>();
+        CompletableFuture<RestaurantResult> running =
+                inFlight.putIfAbsent(province.getName(), query);
+        if (running != null) {
+            return running;
+        }
+        try {
+            refreshExecutor.execute(() -> {
+                try {
+                    query.complete(search(province));
+                } catch (Exception exception) {
+                    query.complete(unavailable(province, "unavailable",
+                            "地图服务暂时不可用，请稍后重试"));
+                } finally {
+                    inFlight.remove(province.getName(), query);
+                }
+            });
+        } catch (RuntimeException exception) {
+            inFlight.remove(province.getName(), query);
+            query.complete(unavailable(province, "unavailable",
+                    "地图服务暂时不可用，请稍后重试"));
+        }
+        return query;
+    }
+
+    /**
+     * 查询尚未完成时返回明确状态，避免智能助手谎称没有餐厅。
+     */
+    public RestaurantResult loading(ProvinceCatalog province) {
+        return unavailable(province, "loading", "餐厅数据正在同步，稍后刷新即可看到在地好店");
+    }
 
     public RestaurantResult search(ProvinceCatalog province) {
         if (!StringUtils.hasText(amapKey)) {
@@ -239,5 +302,10 @@ public class AmapRestaurantService {
             this.result = result;
             this.createdAt = createdAt;
         }
+    }
+
+    @PreDestroy
+    public void shutdownRefreshExecutor() {
+        refreshExecutor.shutdownNow();
     }
 }

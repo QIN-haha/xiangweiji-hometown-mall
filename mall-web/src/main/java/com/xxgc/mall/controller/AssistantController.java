@@ -6,11 +6,13 @@ import com.xxgc.mall.domain.regional.AssistantAnswer;
 import com.xxgc.mall.service.RegionalAssistantService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -33,5 +35,11 @@ public class AssistantController {
     @PostMapping("/chat")
     public ApiResponse<AssistantAnswer> chat(@Valid @RequestBody AssistantChatDTO dto) {
         return ApiResponse.ok(assistantService.chat(dto.getProvince(), dto.getMessage()));
+    }
+
+    @Operation(summary = "流式返回乡味助手回答，首个片段快速到达")
+    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(@Valid @RequestBody AssistantChatDTO dto) {
+        return assistantService.chatStream(dto.getProvince(), dto.getMessage());
     }
 }

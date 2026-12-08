@@ -13,13 +13,29 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import javax.annotation.PreDestroy;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -35,9 +51,19 @@ public class RegionalAssistantService {
             "https://dashscope.aliyuncs.com/compatible-mode/v1";
     private static final String[] RESTAURANT_KEYWORDS = {"饭店", "餐厅", "吃饭", "美食", "馆子"};
     private static final String[] ROUTE_KEYWORDS = {"路线", "一天", "半日", "怎么逛"};
+    private static final String[] SPECIALTY_KEYWORDS = {"特产", "伴手礼", "带回家", "小吃", "风物"};
+    private static final long SPECIALTY_RESTAURANT_WAIT_MILLIS = 400L;
+    private static final long ROUTE_RESTAURANT_WAIT_MILLIS = 700L;
+    private static final long RESTAURANT_QUESTION_WAIT_MILLIS = 1200L;
+    private static final long NEUTRAL_QUESTION_WAIT_MILLIS = 80L;
 
     private final RegionalCatalogService catalogService;
     private final AmapRestaurantService restaurantService;
+    private final ExecutorService streamExecutor = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "assistant-stream");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Value("${mall.ai.key:}")
     private String aiKey;
@@ -76,25 +102,100 @@ public class RegionalAssistantService {
         }
     }
 
+    /**
+     * 将模型增量直接推给浏览器，减少等待整段回答的空白时间。
+     */
+    public SseEmitter chatStream(String provinceName, String message) {
+        ProvinceCatalog province = catalogService.resolve(provinceName);
+        SseEmitter emitter = new SseEmitter((timeoutSeconds + 15L) * 1000L);
+        AtomicBoolean closed = new AtomicBoolean(false);
+        emitter.onCompletion(() -> closed.set(true));
+        emitter.onTimeout(() -> {
+            closed.set(true);
+            emitter.complete();
+        });
+        emitter.onError(error -> closed.set(true));
+
+        String initialMode = StringUtils.hasText(aiKey) ? "ai" : "local";
+        streamExecutor.execute(() -> streamAnswer(emitter, closed, province, message, initialMode));
+        return emitter;
+    }
+
+    private void streamAnswer(SseEmitter emitter, AtomicBoolean closed, ProvinceCatalog province,
+                              String message, String initialMode) {
+        try {
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("province", province.getName());
+            meta.put("mode", initialMode);
+            meta.put("hint", streamHint(province, message));
+            meta.put("suggestions", suggestions(province));
+            sendEvent(emitter, "meta", meta);
+
+            RestaurantResult restaurantResult = quickRestaurantResult(province, message);
+            if (closed.get()) {
+                return;
+            }
+            if (!StringUtils.hasText(aiKey)) {
+                AssistantAnswer local = localAnswer(province, restaurantResult, message,
+                        "智能助手尚未配置，先为你提供本地精选建议");
+                sendEvent(emitter, "fallback", local);
+                emitter.complete();
+                return;
+            }
+
+            StringBuilder answer = new StringBuilder();
+            try {
+                callModelStream(province, restaurantResult, message, delta -> {
+                    if (closed.get()) {
+                        throw new IllegalStateException("客户端已关闭流式回答");
+                    }
+                    answer.append(delta);
+                    Map<String, Object> payload = new LinkedHashMap<>();
+                    payload.put("text", delta);
+                    sendEvent(emitter, "delta", payload);
+                });
+                if (closed.get()) {
+                    return;
+                }
+                AssistantAnswer result = baseAnswer(province, answer.toString().trim(), "ai", true);
+                sendEvent(emitter, "done", result);
+                emitter.complete();
+            } catch (Exception exception) {
+                if (closed.get()) {
+                    return;
+                }
+                log.warn("智能助手流式调用失败，province={}，reason={}", province.getName(),
+                        exception.getClass().getSimpleName());
+                if (answer.length() > 0) {
+                    AssistantAnswer partial = baseAnswer(province,
+                            answer.toString().trim() + "\n\n（本次回答中断，请稍后再试）",
+                            "ai", false);
+                    sendEvent(emitter, "done", partial);
+                } else {
+                    AssistantAnswer local = localAnswer(province, restaurantResult, message,
+                            "智能助手暂时繁忙，已切换为本地精选建议");
+                    sendEvent(emitter, "fallback", local);
+                }
+                emitter.complete();
+            }
+        } catch (Exception exception) {
+            if (closed.get()) {
+                return;
+            }
+            log.warn("流式回答连接中断，province={}，reason={}", province.getName(),
+                    exception.getClass().getSimpleName());
+            try {
+                sendEvent(emitter, "error",
+                        Collections.singletonMap("message", "流式回答连接中断，请稍后重试"));
+                emitter.complete();
+            } catch (Exception ignored) {
+                emitter.completeWithError(exception);
+            }
+        }
+    }
+
     private String callModel(ProvinceCatalog province, RestaurantResult restaurantResult, String message) {
-        Map<String, Object> systemMessage = new LinkedHashMap<>();
-        systemMessage.put("role", "system");
-        systemMessage.put("content", buildSystemPrompt(province, restaurantResult));
-
-        Map<String, Object> userMessage = new LinkedHashMap<>();
-        userMessage.put("role", "user");
-        userMessage.put("content", message.trim());
-
-        List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(systemMessage);
-        messages.add(userMessage);
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("model", model);
-        payload.put("messages", messages);
-        payload.put("temperature", 0.45);
-        payload.put("max_tokens", 700);
-
+        Map<String, Object> payload = modelPayload(province, restaurantResult, message);
         String url = baseUrl.replaceAll("/$", "") + "/chat/completions";
         String response = HttpRequest.post(url)
                 .header("Authorization", "Bearer " + aiKey)
@@ -113,6 +214,144 @@ public class RegionalAssistantService {
             throw new IllegalStateException("模型回答为空");
         }
         return content.trim();
+    }
+
+    private Map<String, Object> modelPayload(ProvinceCatalog province,
+                                             RestaurantResult restaurantResult,
+                                             String message) {
+        Map<String, Object> systemMessage = new LinkedHashMap<>();
+        systemMessage.put("role", "system");
+        systemMessage.put("content", buildSystemPrompt(province, restaurantResult));
+
+        Map<String, Object> userMessage = new LinkedHashMap<>();
+        userMessage.put("role", "user");
+        userMessage.put("content", message.trim());
+
+        List<Map<String, Object>> messages = new ArrayList<>();
+        messages.add(systemMessage);
+        messages.add(userMessage);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("model", model);
+        payload.put("messages", messages);
+        payload.put("temperature", 0.45);
+        payload.put("max_tokens", 700);
+        return payload;
+    }
+
+    private void callModelStream(ProvinceCatalog province, RestaurantResult restaurantResult,
+                                 String message, Consumer<String> onDelta) throws IOException {
+        Map<String, Object> payload = modelPayload(province, restaurantResult, message);
+        payload.put("stream", true);
+        String url = baseUrl.replaceAll("/$", "") + "/chat/completions";
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(timeoutSeconds * 1000);
+        connection.setReadTimeout(timeoutSeconds * 1000);
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Authorization", "Bearer " + aiKey);
+        connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        connection.setRequestProperty("Accept", "text/event-stream");
+
+        try {
+            byte[] body = JSONUtil.toJsonStr(payload).getBytes(StandardCharsets.UTF_8);
+            connection.getOutputStream().write(body);
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) {
+                throw new IOException("模型流式接口返回 HTTP " + status);
+            }
+
+            int received = 0;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (!line.startsWith("data:")) {
+                        continue;
+                    }
+                    String data = line.substring(5).trim();
+                    if (data.isEmpty()) {
+                        continue;
+                    }
+                    if ("[DONE]".equals(data)) {
+                        break;
+                    }
+                    String content = streamDeltaContent(data);
+                    if (StringUtils.hasText(content)) {
+                        received += content.length();
+                        onDelta.accept(content);
+                    }
+                }
+            }
+            if (received == 0) {
+                throw new IOException("模型流式回答为空");
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private String streamDeltaContent(String data) {
+        try {
+            JSONObject chunk = JSONUtil.parseObj(data);
+            JSONArray choices = chunk.getJSONArray("choices");
+            if (choices == null || choices.isEmpty()) {
+                return "";
+            }
+            JSONObject delta = choices.getJSONObject(0).getJSONObject("delta");
+            return delta == null ? "" : delta.getStr("content", "");
+        } catch (Exception exception) {
+            log.debug("忽略无法解析的模型流片段，reason={}", exception.getClass().getSimpleName());
+            return "";
+        }
+    }
+
+    private RestaurantResult quickRestaurantResult(ProvinceCatalog province, String message) {
+        RestaurantResult cached = restaurantService.cached(province);
+        if (cached != null) {
+            return cached;
+        }
+        CompletableFuture<RestaurantResult> future = restaurantService.searchAsync(province);
+        long waitMillis;
+        if (containsAny(message, RESTAURANT_KEYWORDS)) {
+            waitMillis = RESTAURANT_QUESTION_WAIT_MILLIS;
+        } else if (containsAny(message, ROUTE_KEYWORDS)) {
+            waitMillis = ROUTE_RESTAURANT_WAIT_MILLIS;
+        } else if (containsAny(message, SPECIALTY_KEYWORDS)) {
+            waitMillis = SPECIALTY_RESTAURANT_WAIT_MILLIS;
+        } else {
+            waitMillis = NEUTRAL_QUESTION_WAIT_MILLIS;
+        }
+        try {
+            return future.get(waitMillis, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException exception) {
+            return restaurantService.loading(province);
+        } catch (Exception exception) {
+            log.warn("餐厅数据快速查询失败，province={}，reason={}", province.getName(),
+                    exception.getClass().getSimpleName());
+            return restaurantService.loading(province);
+        }
+    }
+
+    /**
+     * 首字等待期间的检索提示，让用户立即知道助手正在查什么。
+     */
+    private String streamHint(ProvinceCatalog province, String message) {
+        if (containsAny(message, RESTAURANT_KEYWORDS)) {
+            return "正在核对".concat(province.getName()).concat("的口碑餐馆与人均");
+        }
+        if (containsAny(message, ROUTE_KEYWORDS)) {
+            return "正在把".concat(province.getName()).concat("的特产和餐馆排成顺路线");
+        }
+        return "正在整理".concat(province.getName()).concat("的风物与在地吃法");
+    }
+
+    private void sendEvent(SseEmitter emitter, String name, Object data) {
+        try {
+            emitter.send(SseEmitter.event().name(name).data(data));
+        } catch (IOException exception) {
+            throw new IllegalStateException("流式回答连接已关闭", exception);
+        }
     }
 
     private String buildSystemPrompt(ProvinceCatalog province, RestaurantResult restaurantResult) {
@@ -142,7 +381,12 @@ public class RegionalAssistantService {
                         .append("\n");
             }
         } else {
-            prompt.append("当前餐厅实时数据暂不可用，回答时如实说明，不要编造店名。\n");
+            if ("loading".equals(restaurantResult.getStatus())) {
+                prompt.append("餐厅实时数据正在同步。若用户专门询问餐厅，请说明数据正在更新，")
+                        .append("建议稍后刷新，不要编造店名；其他问题可正常使用特产目录回答。\n");
+            } else {
+                prompt.append("当前餐厅实时数据暂不可用，回答时如实说明，不要编造店名。\n");
+            }
         }
         return prompt.toString();
     }
@@ -259,5 +503,10 @@ public class RegionalAssistantService {
 
     private String money(String cost) {
         return StringUtils.hasText(cost) ? "¥" + cost : "暂无";
+    }
+
+    @PreDestroy
+    public void shutdownStreamExecutor() {
+        streamExecutor.shutdownNow();
     }
 }
