@@ -4,15 +4,869 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="./logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="乡味集，连接全国家乡特色产品与原产地商户的交易平台。"
+    />
     <title>乡味集 · 家乡特色产品交易平台</title>
+    <script>
+      document.documentElement.classList.add("mall-booting");
+      document.documentElement.dataset.welcomeStartedAt = Math.round(performance.now());
+    </script>
+    <link
+      rel="preload"
+      as="image"
+      href="./images/welcome/welcome-market.webp"
+      media="(min-width: 721px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="./images/welcome/welcome-market-mobile.webp"
+      media="(max-width: 720px)"
+      fetchpriority="high"
+    />
+    <style>
+      :root {
+        --welcome-cream: #fbf3e4;
+        --welcome-ink: #fff9ed;
+        --welcome-gold: #dfb872;
+        --welcome-red: #8f3328;
+      }
+
+      html.mall-booting,
+      html.mall-booting body {
+        overflow: hidden;
+        background: #1a1612;
+      }
+
+      .mall-welcome {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        isolation: isolate;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        min-height: 100vh;
+        min-height: 100svh;
+        color: var(--welcome-ink);
+        font-family: "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+        background: #241d18;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.64s ease, visibility 0s linear 0s;
+      }
+
+      .mall-welcome.is-leaving {
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.64s ease, visibility 0s linear 0.64s;
+      }
+
+      .mall-welcome__cover {
+        position: absolute;
+        inset: -2%;
+        z-index: -4;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(178, 115, 58, 0.45), transparent 34%),
+          #2b211a;
+      }
+
+      .mall-welcome__cover picture,
+      .mall-welcome__cover img {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .mall-welcome__cover img {
+        object-fit: cover;
+        object-position: 56% center;
+        filter: saturate(0.82) contrast(0.94) brightness(0.86);
+        animation: mall-welcome-drift 16s ease-in-out infinite alternate;
+      }
+
+      .mall-welcome__veil {
+        position: absolute;
+        inset: 0;
+        z-index: -3;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(24, 18, 14, 0.93) 0%, rgba(30, 20, 15, 0.79) 35%, rgba(35, 23, 17, 0.38) 66%, rgba(25, 17, 13, 0.48) 100%),
+          linear-gradient(0deg, rgba(20, 15, 12, 0.82) 0%, transparent 33%, rgba(20, 14, 10, 0.18) 100%),
+          radial-gradient(circle at 70% 50%, rgba(222, 166, 93, 0.15), transparent 31%);
+      }
+
+      .mall-welcome__veil::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.17;
+        background-image:
+          radial-gradient(rgba(255, 245, 224, 0.55) 0.55px, transparent 0.8px),
+          radial-gradient(rgba(215, 171, 104, 0.38) 0.45px, transparent 0.75px);
+        background-position: 0 0, 8px 11px;
+        background-size: 17px 17px, 23px 23px;
+      }
+
+      .mall-welcome__frame {
+        position: absolute;
+        inset: 24px;
+        z-index: -1;
+        border: 1px solid rgba(246, 220, 173, 0.24);
+        pointer-events: none;
+      }
+
+      .mall-welcome__frame::before,
+      .mall-welcome__frame::after {
+        content: "";
+        position: absolute;
+        width: 64px;
+        height: 2px;
+        background: var(--welcome-gold);
+      }
+
+      .mall-welcome__frame::before {
+        top: -1px;
+        left: 42px;
+      }
+
+      .mall-welcome__frame::after {
+        right: 42px;
+        bottom: -1px;
+      }
+
+      .mall-welcome__stage {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(460px, 1fr) minmax(500px, 0.9fr);
+        align-items: center;
+        width: min(1340px, calc(100vw - 112px));
+        height: min(760px, calc(100svh - 72px));
+        min-height: 540px;
+      }
+
+      .mall-welcome__intro {
+        position: relative;
+        z-index: 3;
+        max-width: 610px;
+        padding: 22px 16px 54px 4px;
+        animation: mall-welcome-rise 0.86s cubic-bezier(0.2, 0.72, 0.25, 1) both;
+      }
+
+      .mall-welcome__brand {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        margin-bottom: 36px;
+      }
+
+      .mall-welcome__brand img {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        box-shadow:
+          0 10px 25px rgba(0, 0, 0, 0.28),
+          0 0 0 3px rgba(255, 248, 231, 0.15);
+      }
+
+      .mall-welcome__brand-copy {
+        display: grid;
+        gap: 3px;
+      }
+
+      .mall-welcome__brand-name {
+        color: #fff9ee;
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+      }
+
+      .mall-welcome__brand-en {
+        color: rgba(255, 243, 220, 0.57);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 9px;
+        letter-spacing: 0.3em;
+      }
+
+      .mall-welcome__eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 17px;
+        color: var(--welcome-gold);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.34em;
+      }
+
+      .mall-welcome__eyebrow::before {
+        content: "";
+        width: 34px;
+        height: 1px;
+        background: var(--welcome-gold);
+      }
+
+      .mall-welcome__welcome {
+        margin: 0 0 13px;
+        color: rgba(255, 248, 232, 0.72);
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+        font-size: clamp(20px, 2.1vw, 28px);
+        font-weight: 500;
+        letter-spacing: 0.32em;
+      }
+
+      .mall-welcome__title {
+        margin: 0;
+        color: #fff7e9;
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+        font-size: clamp(76px, 9.6vw, 132px);
+        font-weight: 700;
+        line-height: 0.94;
+        letter-spacing: 0.08em;
+        text-shadow:
+          0 16px 45px rgba(0, 0, 0, 0.38),
+          0 1px 0 rgba(255, 245, 218, 0.22);
+      }
+
+      .mall-welcome__title::after {
+        content: "家乡特色产品交易平台";
+        display: block;
+        width: max-content;
+        margin-top: 17px;
+        padding: 8px 13px 7px;
+        border: 1px solid rgba(226, 184, 113, 0.58);
+        color: var(--welcome-gold);
+        font-family: "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.24em;
+      }
+
+      .mall-welcome__slogan {
+        margin: 32px 0 0;
+        color: #fff5e3;
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+        font-size: clamp(19px, 2.2vw, 26px);
+        letter-spacing: 0.2em;
+      }
+
+      .mall-welcome__description {
+        max-width: 490px;
+        margin: 13px 0 0;
+        color: rgba(255, 246, 228, 0.68);
+        font-size: 13px;
+        line-height: 1.9;
+        letter-spacing: 0.09em;
+      }
+
+      .mall-welcome__progress {
+        position: absolute;
+        bottom: 26px;
+        left: 4px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        width: 430px;
+      }
+
+      .mall-welcome__loader {
+        position: relative;
+        flex: 1;
+        height: 2px;
+        overflow: hidden;
+        background: rgba(255, 244, 220, 0.18);
+      }
+
+      .mall-welcome__loader::after {
+        content: "";
+        display: block;
+        width: 44%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, #e9c986 24%, #fff5d9 58%, transparent);
+        animation: mall-welcome-loading 1.35s ease-in-out infinite;
+      }
+
+      .mall-welcome__status {
+        flex: 0 0 auto;
+        color: rgba(255, 245, 224, 0.68);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+      }
+
+      .mall-welcome__character {
+        position: relative;
+        z-index: 2;
+        align-self: end;
+        height: 100%;
+        min-height: 490px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        pointer-events: none;
+        animation: mall-welcome-character-in 1s 0.1s cubic-bezier(0.2, 0.72, 0.25, 1) both;
+      }
+
+      .mall-welcome__halo {
+        position: absolute;
+        right: 3%;
+        bottom: 5%;
+        width: min(39vw, 540px);
+        aspect-ratio: 1;
+        border: 1px solid rgba(232, 195, 129, 0.38);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle, rgba(221, 168, 91, 0.25) 0%, rgba(126, 55, 36, 0.1) 47%, transparent 69%);
+        box-shadow:
+          0 0 0 38px rgba(229, 186, 111, 0.035),
+          0 0 0 76px rgba(229, 186, 111, 0.018);
+      }
+
+      .mall-welcome__halo::before,
+      .mall-welcome__halo::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        border: 1px dashed rgba(242, 212, 156, 0.24);
+        inset: 11%;
+        animation: mall-welcome-orbit 22s linear infinite;
+      }
+
+      .mall-welcome__halo::after {
+        inset: 22%;
+        border-style: solid;
+        border-color: rgba(242, 212, 156, 0.13);
+        animation-direction: reverse;
+        animation-duration: 16s;
+      }
+
+      .mall-welcome__portrait {
+        position: relative;
+        z-index: 1;
+        display: block;
+        flex: 0 1 auto;
+        width: min(40vw, 600px);
+        height: auto;
+        max-height: 76svh;
+        object-fit: contain;
+        object-position: center bottom;
+        filter:
+          saturate(0.96)
+          contrast(1.04)
+          drop-shadow(0 25px 24px rgba(15, 9, 7, 0.38));
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 99%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 99%);
+      }
+
+      .mall-welcome__nameplate {
+        position: absolute;
+        z-index: 3;
+        top: 52%;
+        right: 1%;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: max-content;
+        padding: 9px 13px 9px 10px;
+        border: 1px solid rgba(244, 214, 159, 0.35);
+        background: rgba(44, 27, 20, 0.76);
+        box-shadow: 0 12px 30px rgba(16, 10, 7, 0.26);
+        backdrop-filter: blur(10px);
+        color: #fff4df;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        white-space: nowrap;
+      }
+
+      .mall-welcome__nameplate::before {
+        content: "雨";
+        display: grid;
+        place-items: center;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        background: var(--welcome-red);
+        color: #fff4de;
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+        font-size: 14px;
+        box-shadow: 0 0 0 1px rgba(255, 235, 197, 0.2);
+      }
+
+      .mall-welcome__nameplate strong {
+        display: block;
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+      }
+
+      .mall-welcome__nameplate span {
+        display: block;
+        margin-top: 3px;
+        color: rgba(255, 241, 216, 0.58);
+        font-size: 9px;
+        letter-spacing: 0.12em;
+      }
+
+      .mall-welcome__footer {
+        position: absolute;
+        z-index: 3;
+        right: 52px;
+        bottom: 30px;
+        left: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: rgba(255, 241, 217, 0.38);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+
+      .mall-welcome__footer span:last-child {
+        font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif;
+        letter-spacing: 0.3em;
+      }
+
+      @keyframes mall-welcome-rise {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes mall-welcome-character-in {
+        from {
+          opacity: 0;
+          transform: translate3d(26px, 12px, 0) scale(0.975);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+      }
+
+      @keyframes mall-welcome-drift {
+        from {
+          transform: scale(1.025) translate3d(0, 0, 0);
+        }
+        to {
+          transform: scale(1.07) translate3d(-0.8%, -0.5%, 0);
+        }
+      }
+
+      @keyframes mall-welcome-loading {
+        from {
+          transform: translateX(-110%);
+        }
+        to {
+          transform: translateX(330%);
+        }
+      }
+
+      @keyframes mall-welcome-orbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (min-width: 1600px) {
+        .mall-welcome__stage {
+          grid-template-columns: minmax(580px, 1fr) minmax(540px, 0.9fr);
+          width: min(1450px, calc(100vw - 144px));
+        }
+
+        .mall-welcome__portrait {
+          width: min(40vw, 640px);
+        }
+
+        .mall-welcome__halo {
+          width: min(41vw, 640px);
+        }
+      }
+
+      @media (max-width: 1040px) {
+        .mall-welcome__stage {
+          grid-template-columns: minmax(400px, 1fr) minmax(360px, 0.8fr);
+          width: calc(100vw - 72px);
+        }
+
+        .mall-welcome__intro {
+          padding-left: 10px;
+        }
+
+        .mall-welcome__portrait {
+          width: min(40vw, 430px);
+        }
+
+        .mall-welcome__halo {
+          width: min(45vw, 450px);
+        }
+
+        .mall-welcome__description {
+          max-width: 410px;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .mall-welcome {
+          place-items: stretch;
+        }
+
+        .mall-welcome__cover {
+          inset: -1%;
+        }
+
+        .mall-welcome__cover img {
+          object-position: 55% center;
+          filter: saturate(0.88) contrast(0.96) brightness(0.77);
+        }
+
+        .mall-welcome__veil {
+          background:
+            linear-gradient(180deg, rgba(22, 16, 13, 0.9) 0%, rgba(27, 19, 14, 0.66) 42%, rgba(26, 17, 13, 0.28) 67%, rgba(22, 14, 10, 0.83) 100%),
+            radial-gradient(circle at 72% 66%, rgba(217, 158, 82, 0.18), transparent 34%);
+        }
+
+        .mall-welcome__frame {
+          inset: 13px;
+        }
+
+        .mall-welcome__frame::before,
+        .mall-welcome__frame::after {
+          width: 40px;
+        }
+
+        .mall-welcome__frame::before {
+          left: 20px;
+        }
+
+        .mall-welcome__frame::after {
+          right: 20px;
+        }
+
+        .mall-welcome__stage {
+          display: block;
+          width: 100%;
+          height: 100svh;
+          min-height: 540px;
+        }
+
+        .mall-welcome__intro {
+          position: relative;
+          z-index: 4;
+          max-width: none;
+          padding: max(30px, env(safe-area-inset-top)) 24px 0;
+        }
+
+        .mall-welcome__brand {
+          margin-bottom: clamp(28px, 7vh, 54px);
+        }
+
+        .mall-welcome__brand img {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+        }
+
+        .mall-welcome__brand-name {
+          font-size: 18px;
+        }
+
+        .mall-welcome__eyebrow {
+          margin-bottom: 13px;
+          font-size: 9px;
+          letter-spacing: 0.25em;
+        }
+
+        .mall-welcome__eyebrow::before {
+          width: 24px;
+        }
+
+        .mall-welcome__welcome {
+          margin-bottom: 8px;
+          font-size: 18px;
+          letter-spacing: 0.25em;
+        }
+
+        .mall-welcome__title {
+          font-size: clamp(58px, 18vw, 82px);
+          letter-spacing: 0.05em;
+        }
+
+        .mall-welcome__title::after {
+          margin-top: 13px;
+          font-size: 9px;
+          letter-spacing: 0.18em;
+        }
+
+        .mall-welcome__slogan {
+          margin-top: 24px;
+          font-size: 17px;
+          letter-spacing: 0.12em;
+        }
+
+        .mall-welcome__description {
+          max-width: min(72vw, 390px);
+          margin-top: 10px;
+          font-size: 11px;
+          line-height: 1.75;
+          letter-spacing: 0.04em;
+        }
+
+        .mall-welcome__progress {
+          right: 26px;
+          bottom: max(52px, calc(env(safe-area-inset-bottom) + 40px));
+          left: 26px;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+          width: auto;
+        }
+
+        .mall-welcome__loader {
+          width: 100%;
+          flex: none;
+        }
+
+        .mall-welcome__status {
+          font-size: 9px;
+        }
+
+        .mall-welcome__character {
+          position: absolute;
+          right: -2%;
+          bottom: 6.5vh;
+          width: 92vw;
+          height: 61vh;
+          min-height: 370px;
+          align-items: flex-end;
+          justify-content: flex-end;
+        }
+
+        .mall-welcome__halo {
+          right: 1%;
+          bottom: 3%;
+          width: min(76vw, 390px);
+        }
+
+        .mall-welcome__portrait {
+          width: min(88vw, 400px);
+          max-height: 60vh;
+        }
+
+        .mall-welcome__nameplate {
+          top: 14%;
+          right: 2%;
+          padding: 7px 10px 7px 8px;
+        }
+
+        .mall-welcome__nameplate::before {
+          width: 23px;
+          height: 23px;
+          font-size: 12px;
+        }
+
+        .mall-welcome__nameplate strong {
+          font-size: 11px;
+        }
+
+        .mall-welcome__nameplate span {
+          font-size: 8px;
+        }
+
+        .mall-welcome__footer {
+          right: 23px;
+          bottom: max(20px, env(safe-area-inset-bottom));
+          left: 23px;
+          font-size: 7px;
+          letter-spacing: 0.14em;
+        }
+
+        .mall-welcome__footer span:last-child {
+          display: none;
+        }
+      }
+
+      @media (max-width: 390px) {
+        .mall-welcome__intro {
+          padding-right: 19px;
+          padding-left: 19px;
+        }
+
+        .mall-welcome__brand {
+          margin-bottom: 24px;
+        }
+
+        .mall-welcome__title {
+          font-size: 58px;
+        }
+
+        .mall-welcome__description {
+          max-width: 68vw;
+        }
+
+        .mall-welcome__character {
+          width: 94vw;
+        }
+
+        .mall-welcome__portrait {
+          width: min(90vw, 380px);
+        }
+
+        .mall-welcome__progress {
+          right: 21px;
+          left: 21px;
+        }
+
+        .mall-welcome__footer {
+          right: 19px;
+          left: 19px;
+        }
+      }
+
+      @media (max-height: 650px) and (min-width: 721px) {
+        .mall-welcome__stage {
+          min-height: 480px;
+        }
+
+        .mall-welcome__intro {
+          padding-top: 0;
+          padding-bottom: 20px;
+        }
+
+        .mall-welcome__brand {
+          margin-bottom: 22px;
+        }
+
+        .mall-welcome__slogan {
+          margin-top: 24px;
+        }
+
+        .mall-welcome__progress {
+          bottom: 8px;
+        }
+
+        .mall-welcome__character {
+          min-height: 430px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .mall-welcome,
+        .mall-welcome.is-leaving {
+          transition-duration: 0.01ms;
+          transition-delay: 0s;
+        }
+
+        .mall-welcome__cover img,
+        .mall-welcome__intro,
+        .mall-welcome__character,
+        .mall-welcome__loader::after,
+        .mall-welcome__halo::before,
+        .mall-welcome__halo::after {
+          animation: none;
+        }
+
+        .mall-welcome__loader::after {
+          width: 62%;
+          transform: translateX(30%);
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://aos-comment.amap.com" crossorigin />
     <link rel="preconnect" href="https://store.is.autonavi.com" crossorigin />
     <link rel="dns-prefetch" href="https://aos-comment.amap.com" />
     <link rel="dns-prefetch" href="https://store.is.autonavi.com" />
-    <script type="module" crossorigin src="./assets/index-BqIPkXOZ.js"></script>
+    <script type="module" crossorigin src="./assets/index-xl7hztzw.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-DxJKqAcn.css">
   </head>
   <body>
+    <div
+      id="mall-welcome"
+      class="mall-welcome"
+      role="status"
+      aria-live="polite"
+      aria-label="欢迎来到乡味集，正在加载"
+    >
+      <div class="mall-welcome__cover" aria-hidden="true">
+        <picture>
+          <source
+            media="(max-width: 720px)"
+            srcset="./images/welcome/welcome-market-mobile.webp"
+          />
+          <img
+            src="./images/welcome/welcome-market.webp"
+            alt=""
+            width="1800"
+            height="1201"
+            fetchpriority="high"
+          />
+        </picture>
+      </div>
+      <div class="mall-welcome__veil" aria-hidden="true"></div>
+      <div class="mall-welcome__frame" aria-hidden="true"></div>
+
+      <div class="mall-welcome__stage">
+        <section class="mall-welcome__intro">
+          <div class="mall-welcome__brand" aria-label="乡味集">
+            <img src="./logo.svg" alt="" width="46" height="46" />
+            <div class="mall-welcome__brand-copy">
+              <span class="mall-welcome__brand-name">乡味集</span>
+              <span class="mall-welcome__brand-en">XIANG WEI JI</span>
+            </div>
+          </div>
+
+          <div class="mall-welcome__eyebrow">一方水土 · 一味家乡</div>
+          <p class="mall-welcome__welcome">欢迎来到</p>
+          <h1 class="mall-welcome__title">乡味集</h1>
+          <p class="mall-welcome__slogan">寻一味家乡，带一份心意</p>
+          <p class="mall-welcome__description">
+            从田间集市到家乡餐桌，发现散落在四方山水间的地道风物。
+          </p>
+        </section>
+
+        <aside class="mall-welcome__character" aria-label="东北雨姐欢迎来到乡味集">
+          <div class="mall-welcome__halo" aria-hidden="true"></div>
+          <img
+            class="mall-welcome__portrait"
+            src="./images/welcome/yujie-welcome.webp"
+            alt="东北雨姐"
+            width="746"
+            height="770"
+            fetchpriority="high"
+          />
+          <div class="mall-welcome__nameplate">
+            <div>
+              <strong>东北雨姐</strong>
+              <span>带你寻家乡好物</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="mall-welcome__progress">
+          <div class="mall-welcome__loader" aria-hidden="true"></div>
+          <div class="mall-welcome__status">正在为你准备各地好物</div>
+        </div>
+      </div>
+
+      <footer class="mall-welcome__footer">
+        <span>Xiang Wei Ji · Hometown Goods</span>
+        <span>从田间，到餐桌</span>
+      </footer>
+    </div>
     <div id="app"></div>
   </body>
 </html>
+
