@@ -294,8 +294,9 @@ onMounted(load);
 .slide-copy p {
   margin: 0 0 26px;
   font-size: 15px;
-  color: rgba(253, 248, 238, 0.88);
+  color: rgba(253, 248, 238, 0.95);
   line-height: 1.8;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .slide-btn {
@@ -577,9 +578,9 @@ onMounted(load);
   .slide-mask {
     background: linear-gradient(
       180deg,
-      rgba(28, 19, 13, 0.6) 0%,
-      rgba(28, 19, 13, 0.72) 55%,
-      rgba(28, 19, 13, 0.84) 100%
+      rgba(28, 19, 13, 0.68) 0%,
+      rgba(28, 19, 13, 0.78) 55%,
+      rgba(28, 19, 13, 0.88) 100%
     );
   }
 
@@ -593,6 +594,15 @@ onMounted(load);
   }
 
   .slide-copy p {
+    font-size: 13px;
+  }
+
+  .hero :deep(.el-carousel__arrow) {
+    top: auto;
+    bottom: 14px;
+    width: 32px;
+    height: 32px;
+    margin-top: 0;
     font-size: 13px;
   }
 
