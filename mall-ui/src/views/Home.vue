@@ -12,7 +12,13 @@
     </el-alert>
 
     <section class="hero">
-      <el-carousel height="430px" :interval="6000" indicator-position="none" arrow="always">
+      <el-carousel
+        height="430px"
+        :interval="2800"
+        autoplay
+        indicator-position="none"
+        arrow="always"
+      >
         <el-carousel-item v-for="banner in banners" :key="banner.id">
           <div class="slide">
             <img
