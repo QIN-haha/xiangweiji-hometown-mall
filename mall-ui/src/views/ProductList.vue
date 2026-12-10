@@ -2,13 +2,16 @@
   <div class="page list-page">
     <div class="crumb">
       <router-link to="/">首页</router-link>
-      <span>/</span>
+      <el-icon><ArrowRight /></el-icon>
       <span class="current">{{ currentTitle }}</span>
     </div>
 
     <div class="layout">
-      <aside class="side">
-        <h3>商品分类</h3>
+      <aside class="side card">
+        <h3>
+          <el-icon><Menu /></el-icon>
+          商品分类
+        </h3>
         <ul class="cat-list">
           <li>
             <button
@@ -33,7 +36,10 @@
           </li>
         </ul>
         <div class="side-tip">
-          <strong>产地直发</strong>
+          <strong>
+            <el-icon><Van /></el-icon>
+            产地直发
+          </strong>
           <p>下单后由县域合作社或工坊直接打包发出，多数订单 48 小时内揽收。</p>
         </div>
       </aside>
@@ -51,7 +57,9 @@
             </button>
           </div>
           <div class="toolbar-right">
-            <span class="result-count">共 {{ total }} 件商品</span>
+            <span class="result-count"
+              >共 <b>{{ total }}</b> 件商品</span
+            >
           </div>
         </div>
 
@@ -72,7 +80,9 @@
           <el-empty
             v-else-if="!loading && !loadError"
             description="没有找到符合条件的商品，换个关键词试试"
-          />
+          >
+            <el-button type="primary" @click="resetFilters">查看全部商品</el-button>
+          </el-empty>
         </div>
 
         <div class="pager" v-if="total > pageSize">
@@ -93,6 +103,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { ArrowRight, Menu, Van } from "@element-plus/icons-vue";
 import ProductCard from "../components/ProductCard.vue";
 import { productApi } from "../api";
 
@@ -186,6 +197,10 @@ function changePage(page) {
   router.push({ path: "/products", query: { ...route.query, pageNum: page } });
 }
 
+function resetFilters() {
+  router.push({ path: "/products" });
+}
+
 onMounted(async () => {
   try {
     const catRes = await productApi.categories();
@@ -211,12 +226,23 @@ watch(
   padding-top: 18px;
 }
 
+/* 面包屑 */
 .crumb {
-  font-size: 12.5px;
-  color: #a39a8c;
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+.crumb .el-icon {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.crumb a {
+  transition: color var(--dur-fast) ease;
 }
 
 .crumb a:hover {
@@ -225,27 +251,36 @@ watch(
 
 .crumb .current {
   color: var(--ink);
+  font-weight: 500;
 }
 
+/* 主体两栏 */
 .layout {
   display: grid;
-  grid-template-columns: 210px 1fr;
+  grid-template-columns: 216px 1fr;
   gap: 24px;
   align-items: start;
 }
 
+/* 侧栏 */
 .side {
-  background: #fffdf8;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 20px 18px;
+  padding: 20px 16px;
   position: sticky;
-  top: 64px;
+  top: var(--sticky-offset);
 }
 
 .side h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-size: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.side h3 .el-icon {
+  color: var(--wine);
 }
 
 .cat-list {
@@ -254,23 +289,41 @@ watch(
   margin: 0 0 18px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .cat-btn {
+  position: relative;
   display: flex;
   width: 100%;
   justify-content: space-between;
   align-items: center;
-  padding: 9px 12px;
+  padding: 9px 12px 9px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   font: inherit;
   font-size: 13.5px;
   color: var(--ink-soft);
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    padding-left var(--dur-fast) var(--ease-out);
+}
+
+.cat-btn::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 2px;
+  background: var(--wine);
+  transform: translateY(-50%);
+  transition: height var(--dur-fast) var(--ease-out);
 }
 
 .cat-btn:hover {
@@ -279,9 +332,14 @@ watch(
 }
 
 .cat-btn.active {
-  background: rgba(124, 45, 42, 0.08);
+  background: var(--wine-50);
   color: var(--wine);
   font-weight: 600;
+  padding-left: 17px;
+}
+
+.cat-btn.active::before {
+  height: 16px;
 }
 
 .cat-btn:focus-visible,
@@ -292,7 +350,15 @@ watch(
 
 .cat-count {
   font-size: 11px;
-  color: #b5ac9d;
+  color: var(--ink-faint);
+  background: var(--paper-deep);
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.cat-btn.active .cat-count {
+  background: var(--wine-100);
+  color: var(--wine);
 }
 
 .side-tip {
@@ -301,22 +367,27 @@ watch(
 }
 
 .side-tip strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: var(--green);
 }
 
 .side-tip p {
-  margin: 6px 0 0;
+  margin: 7px 0 0;
   font-size: 12px;
   color: var(--ink-soft);
-  line-height: 1.75;
+  line-height: 1.8;
 }
 
+/* 工具栏 */
 .toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 14px;
+  gap: 12px;
+  padding: 9px 14px;
   margin-bottom: 20px;
 }
 
@@ -327,28 +398,44 @@ watch(
 }
 
 .sort-btn {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   font-size: 13px;
   color: var(--ink-soft);
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 7px 15px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   font-family: inherit;
+  transition:
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
 .sort-btn:hover {
   color: var(--wine);
+  background: var(--wine-50);
 }
 
 .sort-btn.active {
   background: var(--wine);
   color: #fff;
+  box-shadow: 0 6px 14px rgba(124, 45, 42, 0.22);
 }
 
 .result-count {
   font-size: 12.5px;
-  color: #a39a8c;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.result-count b {
+  color: var(--wine);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 2px;
 }
 
 .grid-wrap {
@@ -362,26 +449,39 @@ watch(
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  gap: 22px;
 }
 
 .pager {
   display: flex;
   justify-content: center;
-  margin-top: 32px;
+  margin-top: 36px;
 }
 
+/* 响应式 */
 @media (max-width: 1080px) {
   .layout {
     grid-template-columns: 1fr;
   }
+
   .side {
     position: static;
   }
+
+  .side h3 {
+    display: none;
+  }
+
   .cat-list {
     flex-direction: row;
     flex-wrap: wrap;
+    margin-bottom: 0;
   }
+
+  .side-tip {
+    display: none;
+  }
+
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -389,7 +489,7 @@ watch(
 
 @media (max-width: 720px) {
   .side {
-    padding: 14px;
+    padding: 12px;
   }
 
   .cat-list {
@@ -405,10 +505,15 @@ watch(
     gap: 8px;
     padding: 7px 12px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
-  .side-tip {
+  .cat-btn.active {
+    padding-left: 12px;
+    border-color: var(--wine);
+  }
+
+  .cat-btn::before {
     display: none;
   }
 
@@ -419,11 +524,12 @@ watch(
   }
 
   .sort-group {
-    gap: 2px;
+    gap: 4px;
   }
 
   .sort-btn {
-    padding: 7px 10px;
+    padding: 6px 11px;
+    font-size: 12.5px;
   }
 
   .grid {
@@ -433,7 +539,8 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cat-btn {
+  .cat-btn,
+  .sort-btn {
     transition: none;
   }
 }

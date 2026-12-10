@@ -10,7 +10,7 @@
       <el-table v-loading="loading" :data="list" empty-text="暂无轮播内容">
         <el-table-column label="图片" width="180">
           <template #default="{ row }">
-            <img class="banner-img" :src="row.image || '/images/products/hero.jpg'" alt="" />
+            <img class="banner-img" :src="row.image || '/images/products/hero-v2.jpg'" alt="" />
           </template>
         </el-table-column>
         <el-table-column label="标题与文案" min-width="240">
@@ -48,7 +48,7 @@
           <el-input v-model="form.subtitle" maxlength="40" show-word-limit />
         </el-form-item>
         <el-form-item label="图片地址">
-          <el-input v-model="form.image" placeholder="/images/products/hero.jpg" />
+          <el-input v-model="form.image" placeholder="/images/products/hero-v2.jpg" />
         </el-form-item>
         <el-form-item label="跳转链接">
           <el-input v-model="form.link" placeholder="#/products?categoryId=2" />
@@ -87,7 +87,7 @@ const form = reactive({
   id: null,
   title: "",
   subtitle: "",
-  image: "/images/products/hero.jpg",
+  image: "/images/products/hero-v2.jpg",
   link: "",
   sort: 1,
   status: 1,
@@ -107,7 +107,7 @@ function resetForm(source) {
   form.id = source ? source.id : null;
   form.title = source ? source.title : "";
   form.subtitle = source ? source.subtitle : "";
-  form.image = source ? source.image : "/images/products/hero.jpg";
+  form.image = source ? source.image : "/images/products/hero-v2.jpg";
   form.link = source ? source.link : "";
   form.sort = source ? source.sort : 1;
   form.status = source ? source.status : 1;

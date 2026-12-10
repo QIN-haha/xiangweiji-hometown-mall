@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <div class="visual">
-      <img src="/images/products/hero.webp" alt="家乡风物" />
+      <img src="/images/products/hero-v2.webp" alt="家乡风物" />
       <div class="visual-mask"></div>
       <div class="visual-copy">
         <span class="seal">乡</span>
@@ -241,10 +241,11 @@ onMounted(loadCaptcha);
 .login-page {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: 1.06fr 1fr;
   background: var(--paper);
 }
 
+/* ---------- 左侧视觉 ---------- */
 .visual {
   position: relative;
   overflow: hidden;
@@ -256,43 +257,68 @@ onMounted(loadCaptcha);
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transform: scale(1.03);
+  animation: login-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes login-drift {
+  from {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.09) translate3d(-1.2%, -0.8%, 0);
+  }
 }
 
 .visual-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(28, 22, 16, 0.62) 0%, rgba(30, 40, 30, 0.82) 100%);
+  background:
+    linear-gradient(160deg, rgba(28, 22, 16, 0.7) 0%, rgba(30, 40, 30, 0.86) 100%),
+    radial-gradient(circle at 24% 22%, rgba(222, 166, 93, 0.2), transparent 42%);
+}
+
+.visual-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  background-image: radial-gradient(rgba(255, 245, 224, 0.6) 0.55px, transparent 0.8px);
+  background-size: 18px 18px;
 }
 
 .visual-copy {
   position: relative;
   z-index: 1;
-  padding: 76px 64px;
+  padding: 76px 66px;
   color: #fbf6ea;
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  max-width: 560px;
+  max-width: 580px;
 }
 
 .seal {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-  background: var(--wine);
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #8f3733, var(--wine) 55%, var(--wine-dark));
   display: grid;
   place-items: center;
   font-family: var(--serif);
   font-size: 28px;
   color: #fbf3e4;
-  box-shadow: inset 0 0 0 1px rgba(246, 231, 203, 0.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 231, 203, 0.45),
+    0 12px 26px rgba(0, 0, 0, 0.28);
 }
 
 .visual-copy h1 {
-  font-size: 46px;
+  font-size: 48px;
   letter-spacing: 0.18em;
-  margin: 22px 0 10px;
+  margin: 24px 0 10px;
+  color: #fffaf0;
 }
 
 .slogan {
@@ -300,14 +326,14 @@ onMounted(loadCaptcha);
   font-size: 19px;
   color: #e8cfa4;
   letter-spacing: 0.1em;
-  margin: 0 0 22px;
+  margin: 0 0 24px;
 }
 
 .desc {
   font-size: 13.5px;
-  line-height: 2;
-  color: rgba(251, 246, 234, 0.78);
-  margin: 0 0 26px;
+  line-height: 2.05;
+  color: rgba(251, 246, 234, 0.8);
+  margin: 0 0 28px;
 }
 
 .visual-tags {
@@ -319,29 +345,41 @@ onMounted(loadCaptcha);
 .visual-tags span {
   font-size: 12px;
   border: 1px solid rgba(251, 246, 234, 0.35);
-  border-radius: 999px;
-  padding: 5px 14px;
-  color: rgba(251, 246, 234, 0.9);
+  border-radius: var(--radius-pill);
+  padding: 5px 15px;
+  color: rgba(251, 246, 234, 0.92);
+  background: rgba(251, 246, 234, 0.06);
+  backdrop-filter: blur(4px);
 }
 
+/* ---------- 右侧表单 ---------- */
 .form-side {
   display: grid;
   place-items: center;
-  padding: 40px 24px;
+  padding: 44px 24px;
 }
 
 .form-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 408px;
   position: relative;
+  padding: 30px 32px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-md);
 }
 
 .back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12.5px;
   color: var(--ink-soft);
   position: absolute;
-  top: -26px;
-  left: 0;
+  top: -30px;
+  left: 2px;
+  transition: color var(--dur-fast) ease;
 }
 
 .back-home:hover {
@@ -353,10 +391,16 @@ onMounted(loadCaptcha);
   font-family: var(--serif);
 }
 
+.form-tabs :deep(.el-tabs__header) {
+  margin-bottom: 22px;
+}
+
 .submit {
   width: 100%;
-  margin-top: 6px;
-  letter-spacing: 0.2em;
+  margin-top: 8px;
+  height: 46px;
+  font-size: 15px;
+  letter-spacing: 0.24em;
 }
 
 .captcha-row {
@@ -367,20 +411,25 @@ onMounted(loadCaptcha);
 
 .captcha-img {
   height: 40px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   cursor: pointer;
   flex-shrink: 0;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.captcha-img:hover {
+  border-color: var(--wine);
 }
 
 .demo-box {
-  margin-top: 22px;
+  margin-top: 24px;
   border-top: 1px dashed var(--line);
-  padding-top: 16px;
+  padding-top: 18px;
 }
 
 .demo-box p {
-  margin: 0 0 10px;
+  margin: 0 0 11px;
   font-size: 12px;
   color: var(--ink-soft);
 }
@@ -393,18 +442,25 @@ onMounted(loadCaptcha);
 
 .demo-list button {
   border: 1px solid var(--line);
-  background: #fffdf8;
-  border-radius: 999px;
-  padding: 6px 13px;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
   font-size: 12px;
   color: var(--ink-soft);
   cursor: pointer;
   font-family: inherit;
+  transition:
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .demo-list button:hover {
   border-color: var(--wine);
   color: var(--wine);
+  background: var(--wine-50);
+  transform: translateY(-1px);
 }
 
 .register-tip {
@@ -418,8 +474,23 @@ onMounted(loadCaptcha);
   .login-page {
     grid-template-columns: 1fr;
   }
+
   .visual {
     display: none;
+  }
+
+  .form-side {
+    padding: 56px 16px 32px;
+  }
+
+  .form-card {
+    padding: 24px 20px 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual img {
+    animation: none;
   }
 }
 </style>

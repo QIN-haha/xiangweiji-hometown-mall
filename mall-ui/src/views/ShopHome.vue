@@ -150,31 +150,46 @@ watch(
 
 <style scoped>
 .shop-page {
-  max-width: 1220px;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 24px 24px 72px;
+  padding: 24px var(--gutter) 80px;
 }
 
+/* ---------- 店铺头图 ---------- */
 .shop-hero {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 32px 36px;
-  border-radius: 22px;
-  background: linear-gradient(120deg, #33473a 0%, #49634f 62%, #6b7f5e 100%);
+  gap: 26px;
+  padding: 34px 38px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, #2f4236 0%, #45604b 58%, #6b7f5e 100%);
   color: #f7f2e5;
-  box-shadow: 0 20px 44px rgba(45, 61, 47, 0.24);
+  box-shadow: 0 22px 48px rgba(45, 61, 47, 0.26);
+  overflow: hidden;
+}
+
+.shop-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 86% 18%, rgba(240, 217, 168, 0.2), transparent 44%);
 }
 
 .shop-logo {
-  width: 108px;
-  height: 108px;
-  border-radius: 20px;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 22px;
   object-fit: cover;
   border: 2px solid rgba(247, 242, 229, 0.45);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
 }
 
 .hero-main {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -183,27 +198,29 @@ watch(
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .hero-title h1 {
-  font-size: 31px;
+  font-size: 32px;
   letter-spacing: 0.06em;
+  color: #fffaf0;
 }
 
 .hero-desc {
-  margin: 12px 0 16px;
+  margin: 13px 0 17px;
   font-size: 13.5px;
-  line-height: 1.8;
-  color: rgba(247, 242, 229, 0.82);
+  line-height: 1.85;
+  color: rgba(247, 242, 229, 0.84);
   max-width: 720px;
 }
 
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 10px 22px;
   font-size: 12.5px;
-  color: rgba(247, 242, 229, 0.78);
+  color: rgba(247, 242, 229, 0.82);
 }
 
 .hero-meta span {
@@ -213,15 +230,18 @@ watch(
 }
 
 .hero-score {
+  position: relative;
   text-align: center;
-  padding-left: 30px;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  padding-left: 32px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
 }
 
 .hero-score strong {
   display: block;
   font-family: var(--serif);
-  font-size: 40px;
+  font-size: 42px;
+  line-height: 1.1;
   color: #f0d9a8;
 }
 
@@ -229,38 +249,46 @@ watch(
   display: block;
   margin-top: 6px;
   font-size: 12px;
-  color: rgba(247, 242, 229, 0.7);
+  color: rgba(247, 242, 229, 0.72);
 }
 
+/* ---------- 资质信息 ---------- */
 .shop-info {
   display: grid;
   grid-template-columns: 2fr 0.8fr 1fr;
   gap: 18px;
-  margin: 18px 0 32px;
-  padding: 16px 24px;
+  margin: 18px 0 36px;
+  padding: 18px 26px;
   font-size: 12.5px;
-  color: var(--ink-soft);
+  color: var(--ink-2);
 }
 
 .shop-info div {
   display: flex;
   gap: 10px;
+  align-items: baseline;
 }
 
 .shop-info span {
-  color: #a39a8c;
+  color: var(--ink-faint);
+  flex-shrink: 0;
+}
+
+/* ---------- 在售商品 ---------- */
+.shop-block {
+  min-width: 0;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 22px;
 }
 
 .pager {
   display: flex;
   justify-content: center;
-  margin-top: 30px;
+  margin-top: 34px;
 }
 
 .shop-alert {
@@ -271,13 +299,17 @@ watch(
   .shop-hero {
     flex-wrap: wrap;
   }
+
   .hero-score {
     border-left: none;
     padding-left: 0;
+    text-align: left;
   }
+
   .shop-info {
     grid-template-columns: 1fr;
   }
+
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -285,22 +317,19 @@ watch(
 
 @media (max-width: 720px) {
   .shop-page {
-    padding: 16px 14px 50px;
+    padding: 16px 14px 56px;
   }
 
   .shop-hero {
     padding: 22px 18px;
     gap: 16px;
+    border-radius: 20px;
   }
 
   .shop-logo {
     width: 74px;
     height: 74px;
-    border-radius: 14px;
-  }
-
-  .hero-title {
-    flex-wrap: wrap;
+    border-radius: 16px;
   }
 
   .hero-title h1 {
@@ -309,6 +338,10 @@ watch(
 
   .hero-score strong {
     font-size: 30px;
+  }
+
+  .shop-info {
+    padding: 14px 16px;
   }
 
   .grid {

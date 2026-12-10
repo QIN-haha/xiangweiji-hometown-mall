@@ -240,15 +240,24 @@ onMounted(load);
 <style scoped>
 .count {
   font-size: 13px;
+  background: var(--paper-deep);
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
 }
 
+/* 主体两栏 */
 .cart-body {
   display: grid;
-  grid-template-columns: 1fr 300px;
+  grid-template-columns: 1fr 312px;
   gap: 24px;
   align-items: start;
 }
 
+.cart-main {
+  min-width: 0;
+}
+
+/* 店铺分组 */
 .shop-group {
   margin-bottom: 18px;
   overflow: hidden;
@@ -258,15 +267,22 @@ onMounted(load);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 14px 20px;
-  background: var(--paper-deep);
+  padding: 14px 22px;
+  background: linear-gradient(90deg, var(--paper-deep), var(--surface-2));
   font-size: 13.5px;
   border-bottom: 1px solid var(--line);
+}
+
+.group-head .el-icon {
+  color: var(--wine);
 }
 
 .group-head a {
   font-weight: 600;
   color: var(--ink);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  transition: color var(--dur-fast) ease;
 }
 
 .group-head a:hover {
@@ -275,17 +291,29 @@ onMounted(load);
 
 .freight-tip {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
   font-size: 12px;
   color: var(--green);
+  background: var(--green-soft);
+  border: 1px solid var(--green-100);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
 }
 
+/* 商品行 */
 .cart-row {
   display: grid;
-  grid-template-columns: 24px 82px minmax(0, 1fr) 84px 118px 92px 44px;
+  grid-template-columns: 24px 86px minmax(0, 1fr) 88px 122px 96px 46px;
   align-items: center;
   gap: 16px;
-  padding: 16px 20px;
+  padding: 18px 22px;
   border-bottom: 1px dashed var(--line);
+  transition: background-color var(--dur-fast) ease;
+}
+
+.cart-row:hover {
+  background: var(--surface-2);
 }
 
 .cart-row:last-child {
@@ -293,11 +321,20 @@ onMounted(load);
 }
 
 .row-img {
-  width: 82px;
-  height: 82px;
-  border-radius: 10px;
+  width: 86px;
+  height: 86px;
+  border-radius: 12px;
   object-fit: cover;
   cursor: pointer;
+  border: 1px solid var(--line-soft);
+  transition:
+    transform var(--dur) var(--ease-out),
+    box-shadow var(--dur) ease;
+}
+
+.row-img:hover {
+  transform: scale(1.04);
+  box-shadow: var(--shadow-soft);
 }
 
 .row-info {
@@ -306,9 +343,11 @@ onMounted(load);
 }
 
 .row-name {
-  margin: 0 0 8px;
+  margin: 0 0 9px;
   font-size: 14.5px;
+  font-weight: 500;
   cursor: pointer;
+  transition: color var(--dur-fast) ease;
 }
 
 .row-name:hover {
@@ -321,31 +360,57 @@ onMounted(load);
   font-size: 12px;
   color: var(--ink-soft);
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .row-price {
   font-size: 13.5px;
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .row-subtotal {
   text-align: right;
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--wine);
+  font-variant-numeric: tabular-nums;
 }
 
+.row-remove {
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.cart-row:hover .row-remove {
+  opacity: 1;
+}
+
+/* 结算卡 */
 .cart-summary {
-  padding: 20px;
+  padding: 22px;
   position: sticky;
-  top: 76px;
+  top: var(--sticky-offset);
 }
 
 .cart-summary h3 {
+  position: relative;
   font-size: 17px;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
+}
+
+.cart-summary h3::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 34px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--wine);
 }
 
 .sum-row {
@@ -353,12 +418,13 @@ onMounted(load);
   justify-content: space-between;
   font-size: 13px;
   color: var(--ink-soft);
-  margin-bottom: 11px;
+  margin-bottom: 12px;
 }
 
 .sum-row strong {
   color: var(--ink);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .sum-total {
@@ -366,26 +432,29 @@ onMounted(load);
   align-items: baseline;
   justify-content: space-between;
   border-top: 1px dashed var(--line);
-  margin-top: 14px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 18px;
   font-size: 13px;
   color: var(--ink-soft);
 }
 
 .sum-total .price {
-  font-size: 26px;
+  font-size: 28px;
 }
 
 .checkout-btn {
   width: 100%;
-  margin-top: 16px;
+  margin-top: 18px;
+  height: 46px;
+  font-size: 15px;
+  letter-spacing: 0.2em;
 }
 
 .sum-note {
   font-size: 11.5px;
-  color: #a39a8c;
+  color: var(--ink-faint);
   text-align: center;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
 }
 
 .load-alert {
@@ -404,14 +473,17 @@ onMounted(load);
   margin: 10px 0 0;
 }
 
+/* 响应式 */
 @media (max-width: 1080px) {
   .cart-body {
     grid-template-columns: 1fr;
   }
+
   .row-price,
   .row-img {
     display: none;
   }
+
   .cart-summary {
     position: static;
   }
@@ -428,7 +500,7 @@ onMounted(load);
   }
 
   .freight-tip {
-    width: 100%;
+    width: max-content;
     margin-left: 26px;
   }
 
@@ -463,6 +535,7 @@ onMounted(load);
     grid-area: remove;
     justify-self: end;
     align-self: start;
+    opacity: 1;
   }
 
   .row-name {
@@ -490,6 +563,10 @@ onMounted(load);
   .row-img,
   .cart-summary {
     transition: none;
+  }
+
+  .row-img:hover {
+    transform: none;
   }
 }
 </style>

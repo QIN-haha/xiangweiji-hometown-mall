@@ -2,7 +2,7 @@
   <div class="page" v-loading="loading">
     <div class="crumb">
       <router-link to="/user?tab=orders">我的订单</router-link>
-      <span>/</span>
+      <el-icon><ArrowRight /></el-icon>
       <span class="current">订单详情</span>
     </div>
 
@@ -123,7 +123,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Van } from "@element-plus/icons-vue";
+import { ArrowRight, Van } from "@element-plus/icons-vue";
 import { orderApi } from "../api";
 import { orderStatus } from "../utils/dict";
 
@@ -238,12 +238,18 @@ watch(() => route.params.id, load);
 </script>
 
 <style scoped>
+/* 面包屑 */
 .crumb {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
   font-size: 12.5px;
-  color: #a39a8c;
-  margin-bottom: 16px;
+  color: var(--ink-faint);
+}
+
+.crumb a {
+  transition: color var(--dur-fast) ease;
 }
 
 .crumb a:hover {
@@ -252,105 +258,200 @@ watch(() => route.params.id, load);
 
 .crumb .current {
   color: var(--ink);
+  font-weight: 500;
 }
 
+/* ---------- 状态卡 ---------- */
 .status-card {
-  padding: 28px 32px 20px;
-  margin-bottom: 20px;
+  position: relative;
+  padding: 28px 32px 26px;
+  margin-bottom: 22px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #fffdf8 0%, #fdf4e6 100%);
+}
+
+.status-card::before {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(192, 138, 62, 0.14), transparent 70%);
+  pointer-events: none;
 }
 
 .status-main {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  gap: 20px;
   align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .status-label {
-  font-size: 11.5px;
-  letter-spacing: 0.16em;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--wine);
-  background: rgba(124, 45, 42, 0.08);
-  border-radius: 999px;
-  padding: 4px 12px;
+  background: var(--wine-50);
+  border: 1px solid var(--wine-100);
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  letter-spacing: 0.06em;
 }
 
 .status-main h1 {
   font-size: 27px;
-  margin: 12px 0 8px;
+  margin: 14px 0 10px;
 }
 
 .status-main p {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-soft);
+  max-width: 520px;
+  line-height: 1.85;
 }
 
 .status-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .steps {
-  margin-top: 24px;
-  border-top: 1px dashed var(--line);
+  position: relative;
+  margin-top: 28px;
   padding-top: 24px;
+  border-top: 1px dashed var(--line);
 }
 
+.steps :deep(.el-step__title) {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.steps :deep(.el-step__description) {
+  font-size: 12px;
+}
+
+/* ---------- 详情布局 ---------- */
 .detail-layout {
   display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 20px;
+  grid-template-columns: 1fr 306px;
+  gap: 22px;
   align-items: start;
 }
 
+.detail-main {
+  min-width: 0;
+}
+
+.detail-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: sticky;
+  top: var(--sticky-offset);
+}
+
 .block {
-  padding: 20px 22px;
+  padding: 22px 24px;
   margin-bottom: 18px;
+}
+
+.detail-side .block {
+  margin-bottom: 0;
 }
 
 .block-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line-soft);
 }
 
 .block-head h3 {
+  position: relative;
   font-size: 17px;
+  padding-left: 13px;
+}
+
+.block-head h3::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 3px;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--wine), var(--ochre));
 }
 
 .shop-link {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--wine);
+  font-weight: 500;
+  transition: transform var(--dur-fast) var(--ease-out);
+  display: inline-block;
 }
 
+.shop-link:hover {
+  transform: translateX(3px);
+}
+
+/* 商品行 */
 .item-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: 15px;
+  padding: 14px 10px;
+  margin: 0 -10px;
   border-bottom: 1px dashed var(--line);
+  border-radius: 12px;
+  transition: background-color var(--dur-fast) ease;
+}
+
+.item-row:hover {
+  background: var(--surface-2);
+}
+
+.item-row:last-of-type {
+  border-bottom: none;
 }
 
 .item-row img {
   width: 70px;
   height: 70px;
-  border-radius: 9px;
+  border-radius: 12px;
   object-fit: cover;
   cursor: pointer;
+  border: 1px solid var(--line-soft);
+  flex-shrink: 0;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.item-row img:hover {
+  transform: scale(1.05);
 }
 
 .item-info {
   flex: 1;
+  min-width: 0;
 }
 
 .item-info p {
-  margin: 0 0 6px;
+  margin: 0 0 7px;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition: color var(--dur-fast) ease;
 }
 
 .item-info p:hover {
@@ -358,119 +459,180 @@ watch(() => route.params.id, load);
 }
 
 .item-info span {
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
-.item-row > strong {
-  font-family: var(--serif);
-  color: var(--wine);
-  font-size: 16px;
-}
-
-.amount-list {
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
   font-size: 12.5px;
   color: var(--ink-soft);
 }
 
-.amount-list div {
+.item-row strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--wine);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 金额明细 */
+.amount-list {
+  margin-top: 16px;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
+
+.amount-list > div {
   display: flex;
-  gap: 24px;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--ink-soft);
+  padding: 5px 0;
 }
 
 .amount-list strong {
-  width: 90px;
-  text-align: right;
   color: var(--ink);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.amount-total {
-  border-top: 1px dashed var(--line);
-  padding-top: 10px;
-  align-items: baseline;
+.amount-list .amount-total {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line-strong);
+  font-size: 13.5px;
+  color: var(--ink);
 }
 
-.amount-total em {
+.amount-list .amount-total em {
   font-style: normal;
   font-family: var(--serif);
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 700;
   color: var(--wine);
+  font-variant-numeric: tabular-nums;
 }
 
+/* 物流 */
 .logistics {
   display: flex;
-  gap: 14px;
   align-items: center;
+  gap: 16px;
+  padding: 6px 2px;
 }
 
 .logistics-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green);
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
+  background: var(--green-soft);
+  color: var(--green);
+  flex-shrink: 0;
 }
 
 .logistics p {
-  margin: 0 0 5px;
-  font-size: 13.5px;
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .logistics span {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-soft);
+  line-height: 1.75;
 }
 
+/* 信息列表 */
 .info-list {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
-.info-list div {
+.info-list > div {
   display: flex;
-  gap: 10px;
-  font-size: 12.5px;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--line-soft);
+  font-size: 13px;
+}
+
+.info-list > div:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .info-list dt {
-  width: 66px;
-  color: #a39a8c;
+  color: var(--ink-faint);
   flex-shrink: 0;
 }
 
 .info-list dd {
   margin: 0;
+  text-align: right;
   color: var(--ink);
   word-break: break-all;
 }
 
 .receiver p {
   margin: 0 0 8px;
-  font-size: 13.5px;
+  font-size: 14px;
+}
+
+.receiver p strong {
+  font-size: 15px;
+  margin-right: 8px;
 }
 
 .receiver span {
-  font-size: 12.5px;
-  line-height: 1.8;
+  font-size: 13px;
   color: var(--ink-soft);
+  line-height: 1.8;
 }
 
+/* 响应式 */
 @media (max-width: 1080px) {
   .detail-layout {
     grid-template-columns: 1fr;
   }
-  .status-main {
-    flex-direction: column;
+
+  .detail-side {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .status-card {
+    padding: 20px 16px;
+  }
+
+  .status-main h1 {
+    font-size: 22px;
+  }
+
+  .block {
+    padding: 16px 14px;
+  }
+
+  .steps :deep(.el-step__description) {
+    display: none;
+  }
+
+  .item-row img {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item-row img,
+  .shop-link {
+    transition: none;
+  }
+
+  .item-row img:hover,
+  .shop-link:hover {
+    transform: none;
   }
 }
 </style>

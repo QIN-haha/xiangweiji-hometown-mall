@@ -329,11 +329,11 @@ INSERT INTO product (id, shop_id, category_id, name, subtitle, main_image, detai
 (25, 3, 9, '宋式点茶茶盏', '待审核商品：建盏与点茶文化体验套装', '/images/products/tenmoku-bowl.jpg', '/images/products/tenmoku-bowl.jpg', 158.00, 188.00, 30, 0, '1套', '河南开封', '茶盏+茶筅套装', '汴梁宋韵入驻后提交的第一件商品，包含茶盏、茶筅与点茶说明卡。', 0, 0, 1, '2026-12-06 15:00:00', '2026-12-06 15:00:00');
 
 INSERT INTO banner (id, title, subtitle, image, link, sort, status, create_time, update_time) VALUES
-(1, '把家乡的味道，寄给远方', '从中原粮仓到太行山间，甄选每一份真正的地方风物', '/images/products/hero.jpg', '/products?sort=default', 1, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
+(1, '把家乡的味道，寄给远方', '从中原粮仓到太行山间，甄选每一份真正的地方风物', '/images/products/hero-v2.jpg', '/products?sort=default', 1, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 INSERT INTO banner (id, title, subtitle, image, link, sort, status, create_time, update_time) VALUES
-(2, '一杯毛尖，喝到豫南春天', '浉河港核心产区，明前手工采制', '/images/products/tea-garden.jpg', '/products?categoryId=2', 2, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
+(2, '一杯毛尖，喝到豫南春天', '浉河港核心产区，明前手工采制', '/images/products/tea-garden-v2.jpg', '/products?categoryId=2', 2, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 INSERT INTO banner (id, title, subtitle, image, link, sort, status, create_time, update_time) VALUES
-(3, '山货下山，赶一场冬日集市', '合作社直供，蜂蜜、菌菇、山药正当季', '/images/products/market.jpg', '/products?sort=sales', 3, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
+(3, '山货下山，赶一场冬日集市', '合作社直供，蜂蜜、菌菇、山药正当季', '/images/products/market-v2.jpg', '/products?sort=sales', 3, 1, '2026-11-01 09:00:00', '2026-11-01 09:00:00');
 
 INSERT INTO address (id, user_id, receiver_name, phone, province, city, district, detail, is_default, create_time, update_time) VALUES
 (1, 3, '林小满', '13800000003', '河南省', '新乡市', '红旗区', '向阳路 88 号 3 栋 502', 1, '2026-11-03 10:30:00', '2026-11-03 10:30:00');

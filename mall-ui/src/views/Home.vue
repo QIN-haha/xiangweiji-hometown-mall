@@ -1,5 +1,5 @@
 <template>
-  <div v-loading="loading">
+  <div v-loading="loading" class="home">
     <el-alert
       v-if="loadError"
       :title="loadError"
@@ -12,19 +12,15 @@
     </el-alert>
 
     <section class="hero">
-      <el-carousel
-        height="430px"
-        :interval="2800"
-        autoplay
-        indicator-position="none"
-        arrow="always"
-      >
-        <el-carousel-item v-for="banner in banners" :key="banner.id">
+      <el-carousel height="440px" :interval="3600" autoplay indicator-position="none" arrow="hover">
+        <el-carousel-item v-for="(banner, index) in banners" :key="banner.id">
           <div class="slide">
             <img
-              :src="webpImage(banner.image) || '/images/products/hero.webp'"
+              :src="webpImage(banner.image) || '/images/products/hero-v2.webp'"
               :alt="banner.title"
               class="slide-img"
+              :fetchpriority="index === 0 ? 'high' : 'auto'"
+              decoding="async"
               @error="applyBannerFallback"
             />
             <div class="slide-mask"></div>
@@ -32,9 +28,13 @@
               <span class="eyebrow">中原风物 · 原产地直供</span>
               <h1>{{ banner.title }}</h1>
               <p>{{ banner.subtitle }}</p>
-              <router-link :to="banner.link || '/products'" class="slide-btn"
-                >去看看这批好物 →</router-link
-              >
+              <div class="slide-actions">
+                <router-link :to="banner.link || '/products'" class="slide-btn"
+                  >去看看这批好物
+                  <el-icon><Right /></el-icon>
+                </router-link>
+                <router-link to="/regional" class="slide-btn ghost">打开寻味地图</router-link>
+              </div>
             </div>
           </div>
         </el-carousel-item>
@@ -44,7 +44,9 @@
     <div class="page">
       <section class="trust">
         <div class="trust-item" v-for="item in trustItems" :key="item.title">
-          <el-icon :size="20"><component :is="item.icon" /></el-icon>
+          <span class="trust-icon">
+            <el-icon :size="20"><component :is="item.icon" /></el-icon>
+          </span>
           <div>
             <strong>{{ item.title }}</strong>
             <span>{{ item.desc }}</span>
@@ -88,6 +90,11 @@
             <p>
               乡味集把分散在县域的合作社、家庭农场和非遗工坊搬上同一张货架。每一件商品标注产地、规格与发货仓，买家买得明白，农户卖得体面。
             </p>
+            <div class="story-metrics">
+              <div><strong>48h</strong><span>产地直发</span></div>
+              <div><strong>100%</strong><span>产地可溯</span></div>
+              <div><strong>24h</strong><span>售后响应</span></div>
+            </div>
             <router-link to="/apply" class="ghost-btn">成为入驻商家</router-link>
           </div>
         </div>
@@ -97,6 +104,7 @@
               <h2>产地店铺</h2>
               <div class="sub">按县域精选，认准自家门口的味道</div>
             </div>
+            <router-link to="/products" class="section-link">全部店铺 →</router-link>
           </div>
           <router-link
             v-for="shop in shops"
@@ -120,6 +128,7 @@
                 <span>累计 {{ shop.salesCount }} 单</span>
               </div>
             </div>
+            <el-icon class="shop-arrow"><ArrowRight /></el-icon>
           </router-link>
         </div>
       </section>
@@ -142,6 +151,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import { ArrowRight, Right } from "@element-plus/icons-vue";
 import ProductCard from "../components/ProductCard.vue";
 import { productApi } from "../api";
 import { webpImage } from "../utils/image";
@@ -203,7 +213,7 @@ async function load() {
 
 function applyBannerFallback(event) {
   const image = event.target;
-  const fallback = "/images/products/hero.webp";
+  const fallback = "/images/products/hero-v2.webp";
   if (image.getAttribute("src") === fallback) return;
   image.src = fallback;
 }
@@ -226,10 +236,15 @@ onMounted(load);
 </script>
 
 <style scoped>
+.home {
+  min-width: 0;
+}
+
+/* ---------- 首屏轮播 ---------- */
 .hero {
-  max-width: 1220px;
+  max-width: var(--container);
   margin: 26px auto 0;
-  padding: 0 24px;
+  padding: 0 var(--gutter);
 }
 
 .home-alert {
@@ -238,107 +253,196 @@ onMounted(load);
 }
 
 .hero :deep(.el-carousel) {
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 22px 48px rgba(84, 54, 28, 0.16);
+  box-shadow: var(--shadow-lg);
 }
 
 .hero :deep(.el-carousel__arrow) {
-  background: rgba(255, 253, 247, 0.32);
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 253, 247, 0.22);
   color: #fff;
-  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(8px);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.hero :deep(.el-carousel__arrow:hover) {
+  background: rgba(255, 253, 247, 0.4);
+  transform: scale(1.06);
 }
 
 .slide {
   position: relative;
-  height: 430px;
+  height: 440px;
+  overflow: hidden;
 }
 
 .slide-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 6s var(--ease-out);
+}
+
+.hero :deep(.el-carousel__item.is-active .slide-img) {
+  transform: scale(1.03);
 }
 
 .slide-mask {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(30, 20, 14, 0.78) 0%,
-    rgba(30, 20, 14, 0.45) 48%,
-    rgba(30, 20, 14, 0.05) 100%
-  );
+  background:
+    linear-gradient(
+      90deg,
+      rgba(28, 19, 13, 0.88) 0%,
+      rgba(28, 19, 13, 0.64) 44%,
+      rgba(28, 19, 13, 0.16) 78%,
+      rgba(28, 19, 13, 0.02) 100%
+    ),
+    linear-gradient(0deg, rgba(28, 19, 13, 0.46) 0%, transparent 44%);
 }
 
 .slide-copy {
   position: absolute;
-  left: 64px;
+  left: 68px;
   top: 50%;
   transform: translateY(-50%);
-  max-width: 520px;
+  max-width: 600px;
   color: #fdf8ee;
 }
 
 .eyebrow {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-size: 12.5px;
   letter-spacing: 0.3em;
   color: #e8cfa4;
   border: 1px solid rgba(232, 207, 164, 0.45);
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(28, 19, 13, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e8cfa4;
 }
 
 .slide-copy h1 {
-  font-size: 42px;
-  line-height: 1.28;
-  margin: 18px 0 12px;
+  font-size: 44px;
+  line-height: 1.26;
+  margin: 20px 0 14px;
   letter-spacing: 0.06em;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.32);
+  color: #fffaf0;
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.34);
 }
 
 .slide-copy p {
-  margin: 0 0 26px;
+  margin: 0 0 28px;
   font-size: 15px;
-  color: rgba(253, 248, 238, 0.95);
-  line-height: 1.8;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  color: rgba(253, 248, 238, 0.94);
+  line-height: 1.85;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.slide-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .slide-btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: #f8f1e2;
   color: var(--wine-dark);
   font-size: 13.5px;
-  padding: 11px 22px;
-  border-radius: 999px;
+  font-weight: 600;
+  padding: 12px 24px;
+  border-radius: var(--radius-pill);
   letter-spacing: 0.05em;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) ease;
 }
 
 .slide-btn:hover {
   background: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
 }
 
+.slide-btn.ghost {
+  background: rgba(255, 253, 247, 0.1);
+  color: #fdf8ee;
+  border: 1px solid rgba(253, 248, 238, 0.45);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+
+.slide-btn.ghost:hover {
+  background: rgba(255, 253, 247, 0.2);
+}
+
+/* ---------- 信任条 ---------- */
 .trust {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin: -34px 0 34px;
+  gap: 8px;
+  margin: -38px 0 38px;
   position: relative;
   z-index: 2;
-  background: #fffdf8;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 18px 22px;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .trust-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
+  padding: 4px 10px;
+  border-right: 1px dashed var(--line);
+}
+
+.trust-item:last-child {
+  border-right: none;
+}
+
+.trust-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--green-soft);
   color: var(--green);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.trust-item:hover .trust-icon {
+  transform: translateY(-2px) scale(1.06);
+  background: var(--green);
+  color: #fff;
 }
 
 .trust-item strong {
@@ -352,67 +456,84 @@ onMounted(load);
   color: var(--ink-soft);
 }
 
+/* ---------- 分类胶囊 ---------- */
 .cat-section {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 44px;
+  margin-bottom: 48px;
 }
 
 .cat-pill {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 10px 18px 10px 10px;
-  background: #fffdf8;
+  padding: 8px 18px 8px 8px;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 13.5px;
-  transition: all 0.18s ease;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform var(--dur) var(--ease-out),
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur) ease;
 }
 
 .cat-pill:hover {
   border-color: rgba(124, 45, 42, 0.4);
   color: var(--wine);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft);
 }
 
 .cat-icon {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--green-soft);
   color: var(--green);
   display: grid;
   place-items: center;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
+.cat-pill:hover .cat-icon {
+  background: var(--wine);
+  color: #fff;
+}
+
+/* ---------- 商品栅格 ---------- */
 .block {
-  margin-bottom: 50px;
+  margin-bottom: 56px;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 22px;
 }
 
+/* ---------- 品牌故事 + 产地店铺 ---------- */
 .story-block {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1.12fr 1fr;
   gap: 28px;
-  margin-bottom: 54px;
+  margin-bottom: 60px;
   min-width: 0;
 }
 
 .story-left {
   position: relative;
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
-  min-height: 420px;
+  min-height: 440px;
   min-width: 0;
   width: 100%;
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-md);
 }
 
 .story-left img {
@@ -421,19 +542,29 @@ onMounted(load);
   object-fit: cover;
   position: absolute;
   inset: 0;
+  transition: transform 1.2s var(--ease-out);
+}
+
+.story-left:hover img {
+  transform: scale(1.05);
 }
 
 .story-left::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(28, 34, 26, 0.15) 0%, rgba(24, 32, 24, 0.86) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(28, 34, 26, 0.18) 0%,
+    rgba(24, 32, 24, 0.62) 52%,
+    rgba(20, 27, 20, 0.92) 100%
+  );
 }
 
 .story-copy {
   position: relative;
   z-index: 1;
-  padding: 40px 36px;
+  padding: 42px 38px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -442,50 +573,87 @@ onMounted(load);
 }
 
 .eyebrow-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 12px;
   letter-spacing: 0.28em;
-  color: #d9c79f;
+  color: #e2cfa6;
+}
+
+.eyebrow-light::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: #e2cfa6;
 }
 
 .story-copy h2 {
-  font-size: 30px;
-  line-height: 1.4;
-  margin: 12px 0 16px;
+  font-size: 31px;
+  line-height: 1.42;
+  margin: 14px 0 16px;
+  color: #fffaf0;
 }
 
 .story-copy p {
   font-size: 13.5px;
-  line-height: 1.9;
-  color: rgba(251, 246, 234, 0.82);
+  line-height: 1.95;
+  color: rgba(251, 246, 234, 0.84);
   margin: 0 0 22px;
-  max-width: 460px;
+  max-width: 470px;
+}
+
+.story-metrics {
+  display: flex;
+  gap: 30px;
+  margin-bottom: 24px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(251, 246, 234, 0.2);
+}
+
+.story-metrics strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 25px;
+  color: #f0d9a8;
+  line-height: 1.2;
+}
+
+.story-metrics span {
+  font-size: 11.5px;
+  color: rgba(251, 246, 234, 0.7);
+  letter-spacing: 0.08em;
 }
 
 .ghost-btn {
   align-self: flex-start;
   border: 1px solid rgba(251, 246, 234, 0.55);
   color: #fbf6ea;
-  padding: 9px 20px;
-  border-radius: 999px;
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .ghost-btn:hover {
-  background: rgba(251, 246, 234, 0.12);
+  background: rgba(251, 246, 234, 0.16);
+  transform: translateY(-2px);
 }
 
 .story-right {
-  background: #fffdf8;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 24px 24px 12px;
+  border-radius: 22px;
+  padding: 24px 24px 10px;
   min-width: 0;
   width: 100%;
   box-shadow: var(--shadow-soft);
 }
 
 .section-head.tight {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .section-head.tight h2 {
@@ -494,21 +662,30 @@ onMounted(load);
 
 .shop-row {
   display: flex;
+  align-items: center;
   gap: 14px;
-  padding: 14px 0;
+  padding: 14px 10px;
+  margin: 0 -10px;
   border-bottom: 1px dashed var(--line);
+  border-radius: 12px;
+  transition: background-color var(--dur-fast) ease;
 }
 
 .shop-row:last-child {
   border-bottom: none;
 }
 
+.shop-row:hover {
+  background: var(--wine-50);
+}
+
 .shop-row img {
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: 14px;
   object-fit: cover;
   flex-shrink: 0;
+  border: 1px solid var(--line-soft);
 }
 
 .shop-row-main {
@@ -526,6 +703,7 @@ onMounted(load);
 .shop-row-top strong {
   font-family: var(--serif);
   font-size: 15.5px;
+  transition: color var(--dur-fast) ease;
 }
 
 .shop-row-main p {
@@ -541,30 +719,57 @@ onMounted(load);
   display: flex;
   gap: 14px;
   font-size: 11.5px;
-  color: #a39a8c;
+  color: var(--ink-faint);
 }
 
 .shop-row:hover strong {
   color: var(--wine);
 }
 
+.shop-arrow {
+  flex-shrink: 0;
+  color: var(--ink-faint);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) ease;
+}
+
+.shop-row:hover .shop-arrow {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--wine);
+}
+
+/* ---------- 响应式 ---------- */
 @media (max-width: 1080px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .story-block {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 20px;
   }
+
   .trust {
     grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
+
+  .trust-item {
+    border-right: none;
+  }
+
   .slide-copy {
-    left: 28px;
-    right: 28px;
+    left: 32px;
+    right: 32px;
   }
+
   .slide-copy h1 {
-    font-size: 30px;
+    font-size: 32px;
   }
 }
 
@@ -575,40 +780,51 @@ onMounted(load);
   }
 
   .hero :deep(.el-carousel__container) {
-    height: 340px !important;
+    height: 360px !important;
   }
 
   .slide {
-    height: 340px;
+    height: 360px;
   }
 
   .slide-mask {
     background: linear-gradient(
       180deg,
-      rgba(28, 19, 13, 0.68) 0%,
+      rgba(28, 19, 13, 0.66) 0%,
       rgba(28, 19, 13, 0.78) 55%,
-      rgba(28, 19, 13, 0.88) 100%
+      rgba(28, 19, 13, 0.9) 100%
     );
   }
 
   .slide-copy {
-    left: 20px;
-    right: 20px;
+    left: 22px;
+    right: 22px;
   }
 
   .slide-copy h1 {
-    font-size: 25px;
+    font-size: 26px;
+    margin: 16px 0 10px;
   }
 
   .slide-copy p {
     font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .slide-btn {
+    padding: 10px 18px;
+    font-size: 13px;
+  }
+
+  .slide-btn.ghost {
+    display: none;
   }
 
   .hero :deep(.el-carousel__arrow) {
     top: auto;
     bottom: 14px;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     margin-top: 0;
     font-size: 13px;
   }
@@ -617,20 +833,31 @@ onMounted(load);
     grid-template-columns: 1fr;
     margin-top: 16px;
     padding: 14px 16px;
+    gap: 10px;
   }
 
   .cat-section {
     gap: 8px;
-    margin-bottom: 32px;
+    margin-bottom: 34px;
   }
 
   .cat-pill {
-    padding: 8px 14px 8px 8px;
+    padding: 6px 14px 6px 6px;
+    font-size: 13px;
+  }
+
+  .cat-icon {
+    width: 30px;
+    height: 30px;
   }
 
   .grid {
     grid-template-columns: 1fr;
     gap: 14px;
+  }
+
+  .story-left {
+    min-height: 380px;
   }
 
   .story-copy {
@@ -641,18 +868,31 @@ onMounted(load);
     font-size: 24px;
   }
 
+  .story-metrics {
+    gap: 20px;
+  }
+
   .shop-row-top {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .shop-arrow {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cat-pill {
+  .cat-pill,
+  .trust-icon,
+  .slide-img,
+  .story-left img {
     transition: none;
   }
 
-  .cat-pill:hover {
+  .cat-pill:hover,
+  .trust-item:hover .trust-icon,
+  .story-left:hover img {
     transform: none;
   }
 }
